@@ -26,6 +26,7 @@ import {
   validateAdminBearer,
   validateBearerAndAllowlist,
 } from "./auth.js";
+import { getGoldCandles, getGoldSpot, type Tf } from "./gold-candles.js";
 import { enrichComponentsWithFactorDetails } from "./factor-narrative.js";
 
 // Resolve data directory - works both in dev (tsx) and prod (esbuild bundle)
@@ -1518,6 +1519,29 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Error in /api/price-hourly:", err);
       res.status(500).json({ error: "Failed to load hourly prices" });
+    }
+  });
+
+  /* RYSE trend chart: OHLC candles (spot-aligned) and the live spot. */
+  app.get("/api/gold-candles", async (req, res) => {
+    const tf = String(req.query.tf ?? "1h") as Tf;
+    if (tf !== "15m" && tf !== "1h" && tf !== "4h") {
+      return res.status(400).json({ error: "tf must be 15m, 1h or 4h" });
+    }
+    try {
+      res.json(await getGoldCandles(tf));
+    } catch (err) {
+      console.error("Error in /api/gold-candles:", err);
+      res.status(500).json({ error: "Failed to load gold candles" });
+    }
+  });
+
+  app.get("/api/gold-spot", async (_req, res) => {
+    try {
+      res.json(await getGoldSpot());
+    } catch (err) {
+      console.error("Error in /api/gold-spot:", err);
+      res.status(500).json({ error: "Failed to load gold spot" });
     }
   });
 
