@@ -123,11 +123,6 @@ export function TrendChart({ geom: g, candles, tf, verdict, layers, pills, selec
           ))}
         </div>
       )}
-      <div className={'rtc-layer ' + off(layers.piv)}>
-        {g.pivTags.map(t => (
-          <div key={t.key} className="rtc-abs rtc-pivtag rtc-lv" style={{ left: t.x + '%', top: t.y + '%' }}>{t.label}</div>
-        ))}
-      </div>
       <div className={'rtc-layer ' + off(layers.cloud)}>
         {g.pins.map(p => (
           <div key={p.x} className={'rtc-abs rtc-pin rtc-lv2' + (p.up ? '' : ' down')}
@@ -135,6 +130,11 @@ export function TrendChart({ geom: g, candles, tf, verdict, layers, pills, selec
                         boxShadow: phone ? undefined : `0 6px 18px ${p.up ? 'rgba(46,230,166,.35)' : 'rgba(255,92,108,.35)'}` }}>
             {p.up ? (phone ? '▲ Trend up' : '▲ Trend turned up') : phone ? '▼ Trend down' : '▼ Trend turned down'}
           </div>
+        ))}
+      </div>
+      <div className={'rtc-layer ' + off(layers.piv)}>
+        {g.pivTags.map(t => (
+          <div key={t.key} className="rtc-abs rtc-pivtag rtc-lv" style={{ left: t.x + '%', top: t.y + '%' }}>{t.label}</div>
         ))}
       </div>
       <div className={'rtc-layer ' + off(layers.path)}>

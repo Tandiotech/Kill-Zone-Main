@@ -13,7 +13,7 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 
 .rtc { --up: #2EE6A6; --dn: #FF5C6C; --gold: #F5B944; --piv: #6E9BFF; --ink: #F3F5F8; --mut: #A4ABB6; --dim: #7C8594;
   --card: #0D1117; --line: #1C222C; --mono: 'Geist Mono', ui-monospace, monospace; --sora: Sora, system-ui, sans-serif;
-  min-height: 100vh; background: #07090D; color: var(--ink); font: 400 14px/1.4 Manrope, system-ui, sans-serif; padding: 28px 20px 40px }
+  background: #07090D; color: var(--ink); font: 400 14px/1.4 Manrope, system-ui, sans-serif; padding: 28px 20px 40px }
 .rtc *, .rtc *::before, .rtc *::after { box-sizing: border-box }
 .rtc button { font: inherit; color: inherit }
 .rtc-wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px }
@@ -89,7 +89,7 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc-icon { width: 84px; height: 84px; flex: none; border-radius: 24px; display: grid; place-items: center; border: 1px solid }
 .rtc-h1 { margin: 0; font: 800 54px/1.02 var(--sora); letter-spacing: -1.5px; color: var(--ink) }
 /* without the big headline the hero is shorter than the price card beside it: spread its rows */
-.rtc:not(.phone) .rtc-hero { justify-content: space-between }
+.rtc:not(.phone) .rtc-hero { justify-content: center; gap: 26px }
 .rtc-hero-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
 .rtc-trendtag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid; font: 800 12px/1 var(--mono); letter-spacing: 1px; white-space: nowrap }
 .rtc.phone .rtc-trendtag { height: 22px; padding: 0 8px; font-size: 10.5px }
