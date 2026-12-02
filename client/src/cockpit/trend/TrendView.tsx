@@ -5,8 +5,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { KILLZONES, killzoneAt, type SignalPayload } from '../lib/model'
 import { buildChart, DESKTOP, PHONE, placePills, timeLabel, VH, type Tf } from './geometry'
 import {
-  dailyPivots, isSpotFresh, lastCross, marketClosed, nextLevels, planFor, strength, verdictOf, volatility, zones,
-  type Candle, type Verdict,
+  isSpotFresh, lastCross, marketClosed, nextLevels, planFor, strength, verdictOf, volatility, zones,
+  pivotSegments, type Candle, type Verdict,
 } from './math'
 import { COLORS, fmt, pct } from './theme'
 import { TrendChart, type LayerKey, type PillView } from './TrendChart'
@@ -30,15 +30,6 @@ interface Item { key: string; name: string; price: number; bg: string; fg: strin
 
 const mins = (m: number) => (m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm')
 const kzShortName = (name: string) => (name === 'New York' ? 'NY' : name.toUpperCase())
-
-function Arrow({ size, verdict }: { size: number; verdict: Verdict }) {
-  return (
-    <svg className={'rtc-arrow-' + verdict} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={VCOL[verdict]}
-         strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
-    </svg>
-  )
-}
 
 export function TrendView({ signal, online }: { signal: SignalPayload; online: boolean; lastOk: number }) {
   const { candles, failed, spot, spotOk } = useTrendData()
@@ -81,11 +72,13 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     const verdict: Verdict = enough ? verdictOf(series) : 'side'
     const vol = volatility(series)
     const zone = zones(series, price)
-    const pivots = candles['1h'] ? dailyPivots(candles['1h'], now) : null
+    /* pivots as steps: each day's on 15m/1H, each week's on 4H (like TradingView's Pivot Points Standard) */
+    const pivotSegs = candles['1h'] ? pivotSegments(candles['1h'], tf === '4h' ? 'week' : 'day') : []
+    const pivots = pivotSegs.length ? pivotSegs[pivotSegs.length - 1] : null
     const pf = planFor({ bias: signal.bias, gold: signal.gold, tp: signal.keyLevels.tp, sl: signal.keyLevels.sl }, verdict, price)
     const plan = pf.plan
     const geom = buildChart({
-      candles: series, price, tf, pivots, zone, plan, verdict,
+      candles: series, price, tf, pivotSegs, zone, plan, verdict,
       layout: phone ? PHONE : DESKTOP, killzones: KILLZONES, maxPins: phone ? 1 : 3,
       skipPivots: phone ? ['R2', 'S2'] : [],
     })
@@ -134,8 +127,6 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
   const nx = nextLevels(lv, price, v.vol * 0.5)
   const ceil = nx.up?.price ?? null, floor = nx.dn?.price ?? null
 
-  const word = verdict === 'up' ? 'UP' : verdict === 'down' ? 'DOWN' : 'SIDEWAYS'
-  const verb = verdict === 'side' ? 'moving' : 'trending'
   let sentence: string
   if (!enough) sentence = `Not enough ${TF_LABEL[tf]} data yet to read the trend. Try another timeframe.`
   else if (phone) sentence = verdict === 'up' ? `Above the green cloud. Buyers in control since ${since}. ` + (ceil != null ? `Next ceiling ${fmt(ceil, 1)}.` : 'Fresh highs, no ceiling near.')
@@ -145,6 +136,12 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     : verdict === 'down' ? `Price is below the red trend cloud. Sellers have been in control since ${since}. ` + (floor != null ? `The next floor is ${fmt(floor, 1)}.` : 'Gold is at fresh lows, with no floor nearby.')
     : `Price is stuck inside the trend cloud, with no clear direction. Wait for a break above ${fmt(ceil ?? geom.hi, 1)} or below ${fmt(floor ?? geom.lo, 1)}.`
 
+  /* a small trend tag replaces the big headline (client, 2026-12-03) */
+  const trendTag = (
+    <span className="rtc-trendtag" style={{ color: col, background: SOFT[verdict], borderColor: LINE[verdict] }}>
+      {verdict === 'up' ? '▲ Uptrend' : verdict === 'down' ? '▼ Downtrend' : '► Sideways'}
+    </span>
+  )
   const strengthWord = v.str >= 70 ? 'Strong' : v.str >= 45 ? 'Steady' : 'Weak'
   const agree = (['15m', '1h', '4h'] as Tf[]).map(t => {
     const c = candles[t]
@@ -194,7 +191,7 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
   }
   const EX: Record<string, [string, string, string]> = phone ? {
     NOW: ['Gold now', 'The live gold price, updating every 10 seconds. The pulsing dot shows where it is; the dotted line shows where it goes if the trend holds.', col],
-    P: ['Pivot', 'Today’s balance price, from the last session’s high, low and close. Above it buyers have the edge, below it sellers do.', COLORS.piv],
+    P: ['Pivot', `This period’s balance price, from ${tf === '4h' ? 'last week’s' : 'the last session’s'} high, low and close. Above it buyers have the edge, below it sellers do.`, COLORS.piv],
     R1: pivEx('R1'), S1: pivEx('S1'),
     RES: ['Ceiling zone', 'Sellers turned gold down from here' + (zone.resN > 1 ? ` ${zone.resN} times` : '') + ' on this chart.', COLORS.gold],
     SUP: ['Floor zone', 'Buyers lifted gold from here' + (zone.supN > 1 ? ` ${zone.supN} times` : '') + ' on this chart.', COLORS.gold],
@@ -202,7 +199,7 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     SL: ['Stop loss', 'Where the trend idea is proven wrong. Getting out here keeps a small loss small.', COLORS.dn],
   } : {
     NOW: ['Gold now', 'The live gold price, updating every 10 seconds. The pulsing dot on the chart shows where it is right now, and the dotted line shows where it goes if the trend holds.', col],
-    P: ['Today’s pivot', pivots ? `The balance price for today, worked out from the last session’s high (${fmt(pivots.H, 1)}), low (${fmt(pivots.L, 1)}) and close (${fmt(pivots.C, 1)}). Gold is ` + (price > pivots.P ? 'above it, so buyers have the edge.' : 'below it, so sellers have the edge.') : '', COLORS.piv],
+    P: [tf === '4h' ? 'This week’s pivot' : 'Today’s pivot', pivots ? `The balance price for ${tf === '4h' ? 'this week' : 'today'}, worked out from ${tf === '4h' ? 'last week’s' : 'the last session’s'} high (${fmt(pivots.H, 1)}), low (${fmt(pivots.L, 1)}) and close (${fmt(pivots.C, 1)}). Gold is ` + (price > pivots.P ? 'above it, so buyers have the edge.' : 'below it, so sellers have the edge.') : '', COLORS.piv],
     R1: pivEx('R1'), R2: pivEx('R2'), S1: pivEx('S1'), S2: pivEx('S2'),
     RES: ['Ceiling zone', 'Sellers turned gold back down from this area' + (zone.resN > 1 ? ` ${zone.resN} times` : '') + ' on this chart. Expect a fight here before price can go higher.', COLORS.gold],
     SUP: ['Floor zone', 'Buyers stepped in and lifted gold from this area' + (zone.supN > 1 ? ` ${zone.supN} times` : '') + ' on this chart. Expect support here if price dips.', COLORS.gold],
@@ -283,12 +280,10 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
           <div className="rtc-card rtc-hero rtc-in" style={{ animationDelay: '.08s' }}>
             <div className="rtc-glow" style={{ background: GLOW[verdict] }} />
             <div className="rtc-hero-top">
-              <span className="rtc-eyebrow">GOLD · {TF_LABEL[tf]} TREND</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="rtc-eyebrow">GOLD · {TF_LABEL[tf]}</span>{trendTag}
+              </span>
               <span className={'rtc-smallprice ' + flashCls}>{fmt(price, 2)}</span>
-            </div>
-            <div className="rtc-verdict">
-              <div className="rtc-icon" style={{ background: SOFT[verdict], borderColor: LINE[verdict] }}><Arrow size={32} verdict={verdict} /></div>
-              <h1 className="rtc-h1">Gold is {verb} <span style={{ color: col }}>{word}</span></h1>
             </div>
             <p className="rtc-lead">{sentence}</p>
             {meter}
@@ -346,10 +341,9 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
         <section className="rtc-row">
           <div className="rtc-card rtc-hero rtc-in" style={{ animationDelay: '.08s' }}>
             <div className="rtc-glow" style={{ background: GLOW[verdict] }} />
-            <div className="rtc-eyebrow">GOLD · {TF_LABEL[tf]} TREND · RIGHT NOW</div>
-            <div className="rtc-verdict">
-              <div className="rtc-icon" style={{ background: SOFT[verdict], borderColor: LINE[verdict] }}><Arrow size={44} verdict={verdict} /></div>
-              <h1 className="rtc-h1">Gold is {verb} <span style={{ color: col }}>{word}</span></h1>
+            <div className="rtc-hero-head">
+              <div className="rtc-eyebrow">GOLD · {TF_LABEL[tf]} TREND · RIGHT NOW</div>
+              {trendTag}
             </div>
             <p className="rtc-lead">{sentence}</p>
             <div className="rtc-meters">
@@ -403,7 +397,7 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
             <span><i style={{ background: 'rgba(46,230,166,.45)' }} />Green cloud: trend is up</span>
             <span><i style={{ background: 'rgba(255,92,108,.45)' }} />Red cloud: trend is down</span>
             <span><i style={{ background: 'rgba(245,185,68,.4)' }} />Gold bands: floors and ceilings</span>
-            <span><i style={{ height: 0, borderTop: '2px dashed #6E9BFF', borderRadius: 0 }} />Blue lines: today's pivot levels</span>
+            <span><i style={{ height: 0, borderTop: '2px dashed #6E9BFF', borderRadius: 0 }} />Blue lines: pivot levels, {tf === '4h' ? 'each week' : 'each day'}</span>
             <span><i style={{ height: 4, borderRadius: 2, background: 'rgba(245,185,68,.7)' }} />Gold strip: killzone hours</span>
             <span className="hint">Hover the chart to read any candle.</span>
           </div>

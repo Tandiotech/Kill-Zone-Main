@@ -89,7 +89,8 @@ export function TrendChart({ geom: g, candles, tf, verdict, layers, pills, selec
           <path className="rtc-draw" pathLength={1} d={g.fast} stroke="#E6ECF5" strokeWidth={phone ? 2.8 : 1.8} fill="none" />
         </g>
         <g className={'rtc-layer ' + off(layers.piv)}>
-          <path className="rtc-lv" d={g.piv} stroke={COLORS.piv} strokeWidth={phone ? 1 : 1.2} strokeDasharray="3 4" fill="none" vectorEffect="non-scaling-stroke" />
+          <path className="rtc-lv" d={g.pivPast} stroke={COLORS.piv} strokeWidth={1} strokeDasharray="3 4" opacity={0.38} fill="none" vectorEffect="non-scaling-stroke" />
+          <path className="rtc-lv" d={g.piv} stroke={COLORS.piv} strokeWidth={phone ? 1.2 : 1.5} strokeDasharray="5 4" opacity={0.95} fill="none" vectorEffect="non-scaling-stroke" />
         </g>
         <g className="rtc-candles">
           <path d={g.wickUp} stroke={COLORS.up} strokeWidth={1} fill="none" vectorEffect="non-scaling-stroke" />
@@ -122,6 +123,11 @@ export function TrendChart({ geom: g, candles, tf, verdict, layers, pills, selec
           ))}
         </div>
       )}
+      <div className={'rtc-layer ' + off(layers.piv)}>
+        {g.pivTags.map(t => (
+          <div key={t.key} className="rtc-abs rtc-pivtag rtc-lv" style={{ left: t.x + '%', top: t.y + '%' }}>{t.label}</div>
+        ))}
+      </div>
       <div className={'rtc-layer ' + off(layers.cloud)}>
         {g.pins.map(p => (
           <div key={p.x} className={'rtc-abs rtc-pin rtc-lv2' + (p.up ? '' : ' down')}

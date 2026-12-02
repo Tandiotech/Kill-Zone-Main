@@ -1,7 +1,7 @@
 /* Chart geometry for the RYSE gold trend chart: SVG paths in a 1000×460 viewBox
    plus overlay positions in %. Ported from the approved design's build(). */
 
-import { ema, FAST, killzoneRuns, regress, SLOW, volatility, type Candle, type Pivots, type Verdict } from './math'
+import { ema, FAST, killzoneRuns, regress, SLOW, volatility, type Candle, type PivotSegment, type Verdict } from './math'
 
 export type Tf = '15m' | '1h' | '4h'
 export interface Layout { PR: number; PE: number }
@@ -22,7 +22,8 @@ export interface ChartInput {
   candles: Candle[]
   price: number
   tf: Tf
-  pivots: Pivots | null
+  /** each day's (week's) pivots, oldest first; the last one is the current period */
+  pivotSegs: PivotSegment[]
   zone: { res: number | null; sup: number | null; resN: number; supN: number; band: number }
   plan: { tp: number; sl: number } | null
   verdict: Verdict
@@ -48,7 +49,10 @@ export interface ChartGeom {
   grid: string; gridLabels: { y: number; label: string }[]; timeLabels: { x: number; label: string }[]
   wickUp: string; wickDn: string; bodyUp: string; bodyDn: string
   upCloud: string; dnCloud: string; fast: string; slow: string
-  piv: string; pivLevels: { key: string; price: number }[]
+  /** current period's pivot lines, and earlier periods' (drawn fainter) */
+  piv: string; pivPast: string; pivLevels: { key: string; price: number }[]
+  /** on-chart labels for the current period, e.g. "R1 3,680.0" */
+  pivTags: { key: string; x: number; y: number; label: string }[]
   res: Rect; sup: Rect; zoneTags: { y: number; label: string }[]
   tpLine: string; slLine: string; tpZone: Rect; slZone: Rect; planX: number; planW: number
   cone: string; proj: string; priceLine: string
@@ -87,7 +91,8 @@ export function thinCrosses<T extends { j: number }>(crosses: T[], minGap: numbe
 const f2 = (n: number) => n.toFixed(2)
 
 export function buildChart(inp: ChartInput): ChartGeom {
-  const { candles: cs, price, tf, pivots, zone, plan, verdict, layout, killzones, maxPins } = inp
+  const { candles: cs, price, tf, pivotSegs, zone, plan, verdict, layout, killzones, maxPins } = inp
+  const cur = pivotSegs.length ? pivotSegs[pivotSegs.length - 1] : null
   const { PR, PE } = layout
   const n = cs.length, i = n - 1
   const cl = cs.map(k => k.c), f = ema(cl, FAST), s = ema(cl, SLOW)
@@ -106,7 +111,7 @@ export function buildChart(inp: ChartInput): ChartGeom {
   if (plan) extra.push(plan.tp, plan.sl)
   if (zone.res != null) extra.push(zone.res + band)
   if (zone.sup != null) extra.push(zone.sup - band)
-  if (pivots) [pivots.P, pivots.R1, pivots.S1].forEach(p => { if (p > lo - span * 0.35 && p < hi + span * 0.35) extra.push(p) })
+  if (cur) [cur.P, cur.R1, cur.S1].forEach(p => { if (p > lo - span * 0.35 && p < hi + span * 0.35) extra.push(p) })
   extra.forEach(x => { lo = Math.min(lo, x); hi = Math.max(hi, x) })
   const pad = (hi - lo) * 0.06
   lo -= pad; hi += pad
@@ -155,17 +160,30 @@ export function buildChart(inp: ChartInput): ChartGeom {
   const pins: Pin[] = thinCrosses(crosses, 6).slice(-maxPins).map(({ j, up }) =>
     up ? { x: pcx(X(j)), y: pcy(Y(cs[j].l) + 12), up } : { x: pcx(X(j)), y: pcy(Y(cs[j].h) - 12), up })
 
+  const KEYS = ['R2', 'R1', 'P', 'S1', 'S2'] as const
+  const keep = (k: string) => !inp.skipPivots?.includes(k)
+  let piv = '', pivPast = ''
   let pivLevels: { key: string; price: number }[] = []
-  let piv = ''
-  if (pivots) {
-    const startIdx = cs.findIndex(c => c.time >= pivots.dayStart)
-    const lvX = startIdx < 0 ? null : startIdx === 0 ? PL : X(startIdx) - slot / 2
-    pivLevels = (['R2', 'R1', 'P', 'S1', 'S2'] as const)
-      .map(k => ({ key: k, price: pivots[k] }))
-      .filter(p => p.price > lo && p.price < hi && !inp.skipPivots?.includes(p.key))
-    if (lvX != null) piv = pivLevels.map(p => 'M' + f2(lvX) + ' ' + f2(Y(p.price)) + 'H' + PE).join('')
-    else pivLevels = []
-  }
+  const pivTags: { key: string; x: number; y: number; label: string }[] = []
+  const t0 = n ? cs[0].time : 0, tN = n ? cs[n - 1].time : 0
+  pivotSegs.forEach((sg, si) => {
+    if (!n || sg.to <= t0 || sg.from > tN) return
+    const isCur = si === pivotSegs.length - 1
+    const a = cs.findIndex(c => c.time >= sg.from)
+    let b = -1
+    for (let j = n - 1; j >= 0; j--) if (cs[j].time < sg.to) { b = j; break }
+    if (a < 0 || b < a) return
+    const x1 = a === 0 ? PL : X(a) - slot / 2
+    const x2 = isCur ? PE : X(b) + slot / 2
+    const lv = KEYS.map(k => ({ key: k, price: sg[k] })).filter(p => keep(p.key) && p.price > lo && p.price < hi)
+    const d = lv.map(p => 'M' + f2(x1) + ' ' + f2(Y(p.price)) + 'H' + f2(x2)).join('')
+    if (isCur) {
+      piv = d
+      pivLevels = lv
+      lv.forEach(p => pivTags.push({ key: p.key, x: pcx(x1), y: pcy(Y(p.price)),
+        label: p.key + ' ' + p.price.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }))
+    } else pivPast += d
+  })
 
   const gridStep = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100].find(m => (hi - lo) / m <= 7) ?? 100
   let grid = ''
@@ -218,7 +236,7 @@ export function buildChart(inp: ChartInput): ChartGeom {
     kz, kzRib, kzLabel, grid, gridLabels, timeLabels,
     wickUp: wu, wickDn: wd, bodyUp: bu, bodyDn: bd, upCloud: upC, dnCloud: dnC,
     fast: line(f), slow: line(s),
-    piv, pivLevels,
+    piv, pivPast, pivLevels, pivTags,
     res: zoneRect(zone.res), sup: zoneRect(zone.sup), zoneTags,
     tpLine: plan ? 'M' + f2(x0) + ' ' + f2(Y(plan.tp)) + 'H' + PE : '',
     slLine: plan ? 'M' + f2(x0) + ' ' + f2(Y(plan.sl)) + 'H' + PE : '',

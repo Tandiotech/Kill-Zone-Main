@@ -22,7 +22,7 @@ test("buildChart puts the live dot at the last candle's x and the price's y", ()
   const candles = rising(80);
   const price = candles[79].c;
   const g = buildChart({
-    candles, price, tf: "1h", pivots: null, zone: zones(candles, price), plan: null,
+    candles, price, tf: "1h", pivotSegs: [], zone: zones(candles, price), plan: null,
     verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3,
   });
   assert.equal(g.dot.x, (g.X(79) / VW) * 100);
@@ -36,7 +36,7 @@ test("buildChart: the trend path never points against an up verdict", () => {
   const candles = closes.map((c, i) => ({ time: T0 + i * H, o: c, h: c + 0.5, l: c - 0.5, c }));
   const price = closes[79];
   const g = buildChart({
-    candles, price, tf: "1h", pivots: null, zone: zones(candles, price), plan: null,
+    candles, price, tf: "1h", pivotSegs: [], zone: zones(candles, price), plan: null,
     verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3,
   });
   const ys = [...g.proj.matchAll(/L[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
@@ -49,12 +49,30 @@ test("thinCrosses keeps only the later of two flips closer than minGap candles",
   assert.deepEqual(kept, [{ j: 30, up: true }, { j: 63, up: true }, { j: 75, up: false }]);
 });
 
+function seg(from: number, to: number, P: number) {
+  return { from, to, P, R1: P + 20, R2: P + 35, S1: P - 20, S2: P - 35, H: P + 15, L: P - 15, C: P };
+}
+
+test("buildChart draws past pivot periods as steps and labels only the current period", () => {
+  const candles = rising(80);
+  const price = candles[79].c;
+  const segs = [seg(candles[10].time, candles[40].time, 3630), seg(candles[40].time, candles[79].time + H, 3660)];
+  const g = buildChart({
+    candles, price, tf: "1h", pivotSegs: segs, zone: zones(candles, price), plan: null,
+    verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3,
+  });
+  assert.ok(g.pivPast.length > 0, "previous day's pivots drawn");
+  assert.ok(g.piv.length > 0, "today's pivots drawn");
+  assert.deepEqual(g.pivLevels.map((p) => p.key).sort(), g.pivTags.map((t) => t.key).sort(), "every current level is labelled");
+  assert.ok(g.pivTags.every((t) => t.label.startsWith(t.key + " ")), "labels read like 'R1 3,680.0'");
+  assert.ok(g.pivTags.every((t) => Math.abs(t.x - (100 * (g.X(40) - (770 - 8) / 160)) / 1000) < 0.01), "labels sit where today starts");
+});
+
 test("buildChart skips the pivot keys it is told to (phone: no R2/S2)", () => {
   const candles = rising(80);
   const price = candles[79].c;
-  const pivots = { P: 3640, R1: 3660, R2: 3675, S1: 3620, S2: 3610, H: 3680, L: 3600, C: 3640, dayStart: candles[50].time };
   const g = buildChart({
-    candles, price, tf: "1h", pivots, zone: zones(candles, price), plan: null,
+    candles, price, tf: "1h", pivotSegs: [seg(candles[50].time, candles[79].time + H, 3640)], zone: zones(candles, price), plan: null,
     verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3, skipPivots: ["R2", "S2"],
   });
   assert.ok(!g.pivLevels.some((p) => p.key === "R2" || p.key === "S2"));
@@ -64,7 +82,7 @@ test("buildChart skips the pivot keys it is told to (phone: no R2/S2)", () => {
 test("buildChart draws no plan box when there is no plan", () => {
   const candles = rising(40);
   const g = buildChart({
-    candles, price: candles[39].c, tf: "1h", pivots: null, zone: zones(candles, candles[39].c), plan: null,
+    candles, price: candles[39].c, tf: "1h", pivotSegs: [], zone: zones(candles, candles[39].c), plan: null,
     verdict: "side", layout: DESKTOP, killzones: [], maxPins: 3,
   });
   assert.equal(g.tpLine, "");

@@ -88,7 +88,12 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc-verdict { display: flex; align-items: center; gap: 22px; flex-wrap: wrap }
 .rtc-icon { width: 84px; height: 84px; flex: none; border-radius: 24px; display: grid; place-items: center; border: 1px solid }
 .rtc-h1 { margin: 0; font: 800 54px/1.02 var(--sora); letter-spacing: -1.5px; color: var(--ink) }
-.rtc-lead { margin: 0; max-width: 640px; font: 500 17px/1.55 Manrope, sans-serif; color: #C9CFD8 }
+/* without the big headline the hero is shorter than the price card beside it: spread its rows */
+.rtc:not(.phone) .rtc-hero { justify-content: space-between }
+.rtc-hero-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.rtc-trendtag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid; font: 800 12px/1 var(--mono); letter-spacing: 1px; white-space: nowrap }
+.rtc.phone .rtc-trendtag { height: 22px; padding: 0 8px; font-size: 10.5px }
+.rtc-lead { margin: 0; max-width: 680px; font: 600 19px/1.5 Manrope, sans-serif; color: #E3E8EF }
 .rtc-meters { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end }
 .rtc-meter { flex: 1 1 240px; min-width: 220px; display: flex; flex-direction: column; gap: 10px }
 .rtc-meter-row { display: flex; justify-content: space-between; font: 600 13px/1 Manrope, sans-serif; color: var(--mut) }
@@ -146,6 +151,7 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc-gridlabel { right: 8px; transform: translateY(-50%); font: 500 11px/1 var(--mono); color: #5F6978 }
 .rtc-timelabel { bottom: 8px; transform: translateX(-50%); font: 500 11px/1 var(--mono); color: var(--dim); white-space: nowrap }
 .rtc-zonetag { left: 1.4%; transform: translateY(-50%); display: flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(245,185,68,.14); color: #F7CB72; font: 700 11px/1 Manrope, sans-serif; white-space: nowrap }
+.rtc-pivtag { transform: translate(4px, -115%); padding: 3px 6px; border-radius: 5px; background: rgba(24,34,58,.92); border: 1px solid rgba(110,155,255,.35); color: #B9CCFF; font: 700 10.5px/1 var(--mono); white-space: nowrap; pointer-events: none }
 .rtc-pin { transform: translate(-50%, 0); padding: 5px 8px; border-radius: 7px; color: #07090D; font: 800 10.5px/1 Manrope, sans-serif; white-space: nowrap; pointer-events: none }
 .rtc-pin.down { transform: translate(-50%, -100%) }
 .rtc-projlabel { transform: translate(-50%, -150%); font: 700 11px/1.2 Manrope, sans-serif; white-space: nowrap; text-align: center }
@@ -236,6 +242,7 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc.phone .rtc-timelabel { bottom: 6px; font-size: 9.5px }
 .rtc.phone .rtc-pin { padding: 4px 6px; border-radius: 6px; font-size: 9.5px }
 .rtc.phone .rtc-projlabel { font-size: 9.5px }
+.rtc.phone .rtc-pivtag { padding: 2px 4px; font-size: 9px }
 .rtc.phone .rtc-livedot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px }
 .rtc.phone .rtc-pill { height: 20px; padding: 0 6px; gap: 4px; border-radius: 5px; font-size: 10px !important }
 /* desktop cards size themselves with flex-basis in a row; in the phone's column that basis

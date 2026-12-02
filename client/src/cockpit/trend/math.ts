@@ -148,6 +148,49 @@ export function killzoneRuns(
   return runs
 }
 
+export interface PivotSegment {
+  /** unix seconds: the period these pivots apply to, [from, to) */
+  from: number
+  to: number
+  P: number; R1: number; R2: number; S1: number; S2: number
+  /** the source (previous) period's high, low and close */
+  H: number; L: number; C: number
+}
+
+const HOUR = 3600
+const WEEK = 7 * DAY
+/** Gold's week opens Sunday 22:00 UTC; epoch day 4 (5 Jan 1970) is a Monday. */
+const weekKey = (t: number) => Math.floor((t + 2 * HOUR - 4 * DAY) / WEEK) * WEEK + 4 * DAY - 2 * HOUR
+const dayKey = (t: number) => Math.floor(t / DAY) * DAY
+
+/**
+ * Classic floor pivots for every day (or week) in the hourly data, each from the previous
+ * trading day (week) — the way TradingView's "Pivot Points Standard" draws them as steps.
+ * Near-empty periods (Sunday's reopening hours) are never used as a source.
+ */
+export function pivotSegments(c1h: Candle[], period: 'day' | 'week'): PivotSegment[] {
+  const key = period === 'day' ? dayKey : weekKey
+  const span = period === 'day' ? DAY : WEEK
+  const minCandles = period === 'day' ? MIN_DAY_CANDLES : 20
+  const groups: { key: number; c: Candle[] }[] = []
+  for (const k of c1h) {
+    const g = key(k.time), last = groups[groups.length - 1]
+    if (last && last.key === g) last.c.push(k)
+    else groups.push({ key: g, c: [k] })
+  }
+  const out: PivotSegment[] = []
+  let source: Candle[] | null = null
+  groups.forEach((g, i) => {
+    if (source) {
+      const H = Math.max(...source.map(k => k.h)), L = Math.min(...source.map(k => k.l)), C = source[source.length - 1].c
+      const P = (H + L + C) / 3
+      out.push({ from: g.key, to: groups[i + 1]?.key ?? g.key + span, P, R1: 2 * P - L, S1: 2 * P - H, R2: P + (H - L), S2: P - (H - L), H, L, C })
+    }
+    if (g.c.length >= minCandles) source = g.c
+  })
+  return out
+}
+
 export type PlanReason = 'ok' | 'side' | 'neutral' | 'disagree' | 'stale'
 
 /**

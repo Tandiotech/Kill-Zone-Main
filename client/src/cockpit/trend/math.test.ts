@@ -4,6 +4,7 @@ import {
   dailyPivots,
   isSpotFresh,
   planFor,
+  pivotSegments,
   killzoneRuns,
   lastCross,
   marketClosed,
@@ -151,4 +152,38 @@ test("planFor: price already past a level (stale signal) shows no plan", () => {
 test("isSpotFresh: a spot older than 60 s is not live", () => {
   assert.equal(isSpotFresh(1_000_000, 1_000_000 + 59_000), true);
   assert.equal(isSpotFresh(1_000_000, 1_000_000 + 61_000), false);
+});
+
+/** n hourly candles from `start`, all with high hi, low lo, close c */
+function day(start: number, n: number, hi: number, lo: number, c: number): Candle[] {
+  return Array.from({ length: n }, (_, i) => ({ time: start + i * H, o: c, h: hi, l: lo, c }));
+}
+
+test("pivotSegments (day): each day gets pivots from the previous trading day", () => {
+  const D = 24 * H;
+  const c = [...day(T0, 23, 110, 90, 100), ...day(T0 + D, 23, 130, 110, 120), ...day(T0 + 2 * D, 10, 125, 115, 120)];
+  const segs = pivotSegments(c, "day");
+  assert.equal(segs.length, 2, "day 1 has no previous day, so no segment");
+  assert.equal(segs[0].from, T0 + D);
+  assert.equal(segs[0].to, T0 + 2 * D);
+  assert.equal(segs[0].P, 100); // from day 0: (110+90+100)/3
+  assert.equal(segs[1].from, T0 + 2 * D);
+  assert.equal(segs[1].P, 120); // from day 1: (130+110+120)/3
+});
+
+test("pivotSegments (day): a near-empty day is not used as the source", () => {
+  const D = 24 * H;
+  const c = [...day(T0, 23, 110, 90, 100), ...day(T0 + D + 23 * H, 1, 200, 190, 195), ...day(T0 + 2 * D, 10, 105, 95, 100)];
+  const segs = pivotSegments(c, "day");
+  assert.equal(segs[segs.length - 1].P, 100, "uses day 0, not the 1-candle day");
+});
+
+test("pivotSegments (week): weeks start Sunday 22:00 UTC and use the previous week", () => {
+  const MON = Date.UTC(2026, 10, 30) / 1000; // Mon 30 Nov 2026
+  const W = 7 * 24 * H;
+  const c = [...day(MON, 100, 110, 90, 100), ...day(MON + W - 2 * H, 30, 130, 120, 125)]; // second week opens Sun 22:00
+  const segs = pivotSegments(c, "week");
+  assert.equal(segs.length, 1);
+  assert.equal(segs[0].from, MON + W - 2 * H);
+  assert.equal(segs[0].P, 100);
 });
