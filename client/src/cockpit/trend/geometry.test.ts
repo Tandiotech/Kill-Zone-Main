@@ -49,6 +49,18 @@ test("thinCrosses keeps only the later of two flips closer than minGap candles",
   assert.deepEqual(kept, [{ j: 30, up: true }, { j: 63, up: true }, { j: 75, up: false }]);
 });
 
+test("buildChart skips the pivot keys it is told to (phone: no R2/S2)", () => {
+  const candles = rising(80);
+  const price = candles[79].c;
+  const pivots = { P: 3640, R1: 3660, R2: 3675, S1: 3620, S2: 3610, H: 3680, L: 3600, C: 3640, dayStart: candles[50].time };
+  const g = buildChart({
+    candles, price, tf: "1h", pivots, zone: zones(candles, price), plan: null,
+    verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3, skipPivots: ["R2", "S2"],
+  });
+  assert.ok(!g.pivLevels.some((p) => p.key === "R2" || p.key === "S2"));
+  assert.equal(g.piv.split("M").length - 1, g.pivLevels.length);
+});
+
 test("buildChart draws no plan box when there is no plan", () => {
   const candles = rising(40);
   const g = buildChart({

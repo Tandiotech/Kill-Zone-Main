@@ -29,6 +29,8 @@ export interface ChartInput {
   layout: Layout
   killzones: readonly { name: string; from: number; to: number }[]
   maxPins: number
+  /** pivot keys not to draw (the phone layout leaves out R2/S2) */
+  skipPivots?: readonly string[]
 }
 
 export interface Rect { y: number; h: number }
@@ -160,7 +162,7 @@ export function buildChart(inp: ChartInput): ChartGeom {
     const lvX = startIdx < 0 ? null : startIdx === 0 ? PL : X(startIdx) - slot / 2
     pivLevels = (['R2', 'R1', 'P', 'S1', 'S2'] as const)
       .map(k => ({ key: k, price: pivots[k] }))
-      .filter(p => p.price > lo && p.price < hi)
+      .filter(p => p.price > lo && p.price < hi && !inp.skipPivots?.includes(p.key))
     if (lvX != null) piv = pivLevels.map(p => 'M' + f2(lvX) + ' ' + f2(Y(p.price)) + 'H' + PE).join('')
     else pivLevels = []
   }

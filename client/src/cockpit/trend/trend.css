@@ -220,7 +220,7 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc.phone .rtc-icon { width: 60px; height: 60px; border-radius: 18px }
 .rtc.phone .rtc-h1 { font-size: 34px; line-height: 1.04; letter-spacing: -1px }
 .rtc.phone .rtc-lead { font-size: 15px }
-.rtc.phone .rtc-meter { gap: 8px; min-width: 0 }
+.rtc.phone .rtc-meter { flex: none; gap: 8px; min-width: 0 }
 .rtc.phone .rtc-meter-row { font-size: 12.5px }
 .rtc.phone .rtc-bar { height: 9px }
 .rtc.phone .rtc-agree { gap: 6px; flex-wrap: wrap }
@@ -238,7 +238,9 @@ html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: 
 .rtc.phone .rtc-projlabel { font-size: 9.5px }
 .rtc.phone .rtc-livedot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px }
 .rtc.phone .rtc-pill { height: 20px; padding: 0 6px; gap: 4px; border-radius: 5px; font-size: 10px !important }
-.rtc.phone .rtc-card { border-radius: 18px }
+/* desktop cards size themselves with flex-basis in a row; in the phone's column that basis
+   would become height, so phone cards size to their content */
+.rtc.phone .rtc-card, .rtc.phone .rtc-chartcard { flex: none; border-radius: 18px }
 .rtc.phone .rtc-explain { padding: 16px 18px; gap: 8px }
 .rtc.phone .rtc-explain .rtc-h2, .rtc.phone .rtc-ladder .rtc-h2, .rtc.phone .rtc-plan .rtc-h2 { font-size: 16px }
 .rtc.phone .rtc-explain p { font-size: 14px }

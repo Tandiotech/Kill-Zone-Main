@@ -88,6 +88,7 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     const geom = buildChart({
       candles: series, price, tf, pivots, zone, plan, verdict,
       layout: phone ? PHONE : DESKTOP, killzones: KILLZONES, maxPins: phone ? 1 : 3,
+      skipPivots: phone ? ['R2', 'S2'] : [],
     })
     return { price, series, enough, verdict, vol, zone, pivots, plan, planDir, geom, str: strength(series, verdict) }
   }, [candles, tf, spot, phone, now, signal])
