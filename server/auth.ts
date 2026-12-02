@@ -257,6 +257,8 @@ const COCKPIT_EMBED_GET = new Set([
   "/api/chart-data",
   "/api/price-hourly",
   "/api/score",
+  "/api/gold-candles",
+  "/api/gold-spot",
 ]);
 
 function getRyseEmbedSecret(): string | null {

@@ -9,6 +9,8 @@ import { useCockpit } from './lib/useCockpit'
 import { HUBS, TOUR, sessionLabel, type Model } from './lib/model'
 import { TimingBars } from './TimingBars'
 import { GoldTvChart, KillzoneReadout, SessionRibbon } from './GoldChart'
+import { TrendView } from './trend/TrendView'
+import { trendViewRequested } from './trend/flag'
 
 interface Earth { focus: (city: string) => void }
 
@@ -39,6 +41,8 @@ export default function App() {
       </div>
     )
   }
+  /* RYSE staging asks for the beginner gold trend chart with `&view=trend`; RYSE live keeps the cockpit. */
+  if (trendViewRequested(window.location.search)) return <TrendView signal={model.signal} online={online} lastOk={lastOk} />
   return <Cockpit model={model} online={online} lastOk={lastOk} />
 }
 
