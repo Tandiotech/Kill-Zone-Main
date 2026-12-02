@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregateHours, parseYahooChart, shiftCandles } from "./gold-candles.js";
+import { aggregateHours, dropLiveTick, parseYahooChart, shiftCandles } from "./gold-candles.js";
 
 const H = 3600;
 
@@ -42,6 +42,17 @@ test("aggregateHours starts a bucket at the UTC boundary, not at the first candl
   const c1h = [2, 3, 4].map((i) => ({ time: day + i * H, o: i, h: i, l: i, c: i }));
   const out = aggregateHours(c1h, 4);
   assert.deepEqual(out.map((c) => c.time), [day, day + 4 * H]);
+});
+
+test("dropLiveTick removes Yahoo's trailing live tick that is not on a candle boundary", () => {
+  const day = Date.UTC(2026, 11, 1) / 1000;
+  const c = [
+    { time: day, o: 1, h: 2, l: 0, c: 1 },
+    { time: day + H, o: 1, h: 2, l: 0, c: 1.5 },
+    { time: day + H + 1234, o: 1.6, h: 1.6, l: 1.6, c: 1.6 },
+  ];
+  assert.deepEqual(dropLiveTick(c, H).map((k) => k.time), [day, day + H]);
+  assert.equal(dropLiveTick(c.slice(0, 2), H).length, 2, "aligned last candle is kept");
 });
 
 test("shiftCandles subtracts basis from o/h/l/c", () => {

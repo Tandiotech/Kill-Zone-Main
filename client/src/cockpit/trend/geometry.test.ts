@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChart, DESKTOP, placePills, VH, VW } from "./geometry.js";
+import { buildChart, DESKTOP, placePills, thinCrosses, VH, VW } from "./geometry.js";
 import { zones, type Candle } from "./math.js";
 
 const H = 3600;
@@ -28,6 +28,25 @@ test("buildChart puts the live dot at the last candle's x and the price's y", ()
   assert.equal(g.dot.x, (g.X(79) / VW) * 100);
   assert.equal(g.dot.y, (g.Y(price) / VH) * 100);
   assert.ok(g.bodyUp.length > 0, "bullish candle bodies drawn");
+});
+
+test("buildChart: the trend path never points against an up verdict", () => {
+  // long rise, then the last 20 candles drift slightly lower (still above the cloud)
+  const closes = [...Array.from({ length: 60 }, (_, i) => 3600 + i * 2), ...Array.from({ length: 20 }, (_, i) => 3720 - i * 0.2)];
+  const candles = closes.map((c, i) => ({ time: T0 + i * H, o: c, h: c + 0.5, l: c - 0.5, c }));
+  const price = closes[79];
+  const g = buildChart({
+    candles, price, tf: "1h", pivots: null, zone: zones(candles, price), plan: null,
+    verdict: "up", layout: DESKTOP, killzones: [], maxPins: 3,
+  });
+  const ys = [...g.proj.matchAll(/L[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+  // SVG coordinates are rounded to 2 decimals, so allow 0.01 px
+  assert.ok(ys[ys.length - 1] <= g.Y(price) + 0.01, "path end is not below the price");
+});
+
+test("thinCrosses keeps only the later of two flips closer than minGap candles", () => {
+  const kept = thinCrosses([{ j: 30, up: true }, { j: 60, up: false }, { j: 63, up: true }, { j: 75, up: false }], 6);
+  assert.deepEqual(kept, [{ j: 30, up: true }, { j: 63, up: true }, { j: 75, up: false }]);
 });
 
 test("buildChart draws no plan box when there is no plan", () => {

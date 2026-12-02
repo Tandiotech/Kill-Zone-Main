@@ -57,6 +57,12 @@ export function aggregateHours(c1h: Ohlc[], hours: number): Ohlc[] {
   return out;
 }
 
+/** Yahoo appends the latest tick as a fake candle stamped at the current second; drop it. */
+export function dropLiveTick(c: Ohlc[], intervalSec: number): Ohlc[] {
+  const last = c[c.length - 1];
+  return last && last.time % intervalSec !== 0 ? c.slice(0, -1) : c;
+}
+
 export function shiftCandles(c: Ohlc[], by: number): Ohlc[] {
   return c.map((k) => ({ time: k.time, o: k.o - by, h: k.h - by, l: k.l - by, c: k.c - by }));
 }
@@ -66,7 +72,7 @@ async function fetchYahoo(interval: "15m" | "1h", days: number): Promise<Ohlc[]>
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?period1=${now - days * DAY}&period2=${now}&interval=${interval}`;
   const res = await fetch(url, { headers: { "User-Agent": UA } });
   if (!res.ok) throw new Error(`Yahoo ${interval} ${res.status}`);
-  const candles = parseYahooChart(await res.json());
+  const candles = dropLiveTick(parseYahooChart(await res.json()), interval === "15m" ? 900 : 3600);
   if (!candles.length) throw new Error(`Yahoo ${interval}: no candles`);
   return candles;
 }

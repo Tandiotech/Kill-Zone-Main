@@ -72,6 +72,16 @@ export function placePills<T extends { y: number }>(items: T[], minGap: number):
   return out
 }
 
+/** Trend flips closer than `minGap` candles collide on screen: keep only the later one. */
+export function thinCrosses<T extends { j: number }>(crosses: T[], minGap: number): T[] {
+  const out: T[] = []
+  for (const c of crosses) {
+    if (out.length && c.j - out[out.length - 1].j < minGap) out[out.length - 1] = c
+    else out.push(c)
+  }
+  return out
+}
+
 const f2 = (n: number) => n.toFixed(2)
 
 export function buildChart(inp: ChartInput): ChartGeom {
@@ -81,7 +91,10 @@ export function buildChart(inp: ChartInput): ChartGeom {
   const cl = cs.map(k => k.c), f = ema(cl, FAST), s = ema(cl, SLOW)
   const vol = volatility(cs), band = zone.band
 
-  const rg = regress(cl.slice(-20)), slope = verdict === 'side' ? 0 : rg.b, steps = 12
+  /* The path follows the recent slope but never points against the verdict: a pause inside an
+     up trend draws flat, not down (that would contradict the headline). */
+  const rg = regress(cl.slice(-20)), steps = 12
+  const slope = verdict === 'up' ? Math.max(0, rg.b) : verdict === 'down' ? Math.min(0, rg.b) : 0
   const projEnd = price + slope * steps, coneW = rg.sd * 1.2 + vol * 1.1
 
   let lo = Infinity, hi = -Infinity
@@ -132,12 +145,13 @@ export function buildChart(inp: ChartInput): ChartGeom {
     }
   }
 
-  let pins: Pin[] = []
+  const crosses: { j: number; up: boolean }[] = []
   for (let j = SLOW; j < n; j++) {
     const a = f[j] >= s[j], b = f[j - 1] >= s[j - 1]
-    if (a !== b) pins.push(a ? { x: pcx(X(j)), y: pcy(Y(cs[j].l) + 12), up: true } : { x: pcx(X(j)), y: pcy(Y(cs[j].h) - 12), up: false })
+    if (a !== b) crosses.push({ j, up: a })
   }
-  pins = pins.slice(-maxPins)
+  const pins: Pin[] = thinCrosses(crosses, 6).slice(-maxPins).map(({ j, up }) =>
+    up ? { x: pcx(X(j)), y: pcy(Y(cs[j].l) + 12), up } : { x: pcx(X(j)), y: pcy(Y(cs[j].h) - 12), up })
 
   let pivLevels: { key: string; price: number }[] = []
   let piv = ''
