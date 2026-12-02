@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Killzone gold trend</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&amp;family=Manrope:wght@400;500;600;700;800&amp;family=Geist+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07090D}
+*{box-sizing:border-box}
+a{color:#8FB0FF}a:hover{color:#C8D6FF}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes sweepA{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sweepB{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes drawA{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes drawB{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fadeA{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeB{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pulseUp{0%{box-shadow:0 0 0 0 rgba(46,230,166,.6)}100%{box-shadow:0 0 0 16px rgba(46,230,166,0)}}
+@keyframes pulseDn{0%{box-shadow:0 0 0 0 rgba(255,92,108,.6)}100%{box-shadow:0 0 0 16px rgba(255,92,108,0)}}
+@keyframes pulseSd{0%{box-shadow:0 0 0 0 rgba(245,185,68,.6)}100%{box-shadow:0 0 0 16px rgba(245,185,68,0)}}
+@keyframes bobUp{0%,100%{transform:translateY(2px)}50%{transform:translateY(-5px)}}
+@keyframes bobDn{0%,100%{transform:translateY(-2px) rotate(180deg)}50%{transform:translateY(5px) rotate(180deg)}}
+@keyframes sway{0%,100%{transform:rotate(90deg) translateY(0)}50%{transform:rotate(90deg) translateY(-4px)}}
+@keyframes flashUpA{from{background:rgba(46,230,166,.28)}to{background:rgba(46,230,166,0)}}
+@keyframes flashUpB{from{background:rgba(46,230,166,.28)}to{background:rgba(46,230,166,0)}}
+@keyframes flashDnA{from{background:rgba(255,92,108,.28)}to{background:rgba(255,92,108,0)}}
+@keyframes flashDnB{from{background:rgba(255,92,108,.28)}to{background:rgba(255,92,108,0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.in{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.sweep-a .candles{animation:sweepA 1.15s cubic-bezier(.65,0,.35,1) both}
+.sweep-b .candles{animation:sweepB 1.15s cubic-bezier(.65,0,.35,1) both}
+.sweep-a .cloud{animation:sweepA 1.35s .3s cubic-bezier(.65,0,.35,1) both}
+.sweep-b .cloud{animation:sweepB 1.35s .3s cubic-bezier(.65,0,.35,1) both}
+.sweep-a .draw{stroke-dasharray:1;animation:drawA 1.5s .45s cubic-bezier(.65,0,.35,1) both}
+.sweep-b .draw{stroke-dasharray:1;animation:drawB 1.5s .45s cubic-bezier(.65,0,.35,1) both}
+.sweep-a .lv{animation:fadeA .6s 1.05s both}
+.sweep-b .lv{animation:fadeB .6s 1.05s both}
+.sweep-a .lv2{animation:fadeA .7s 1.4s both}
+.sweep-b .lv2{animation:fadeB .7s 1.4s both}
+.layer{transition:opacity .45s ease}
+.layer.off{opacity:0;pointer-events:none}
+.dot-up{animation:pulseUp 1.6s ease-out infinite}
+.dot-down{animation:pulseDn 1.6s ease-out infinite}
+.dot-side{animation:pulseSd 1.6s ease-out infinite}
+.arrow-up{animation:bobUp 2.4s ease-in-out infinite}
+.arrow-down{animation:bobDn 2.4s ease-in-out infinite}
+.arrow-side{animation:sway 2.4s ease-in-out infinite}
+.flash-upa{animation:flashUpA 1.2s ease-out}
+.flash-upb{animation:flashUpB 1.2s ease-out}
+.flash-dna{animation:flashDnA 1.2s ease-out}
+.flash-dnb{animation:flashDnB 1.2s ease-out}
+.blink{animation:blink 1.4s ease-in-out infinite}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:999px;border:1px solid #232A35;background:#0E1218;color:#A4ABB6;font:600 13px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:all .2s ease}
+.chip:hover{border-color:#3A4352;color:#E8EDF4}
+.chip.on{background:#141A23;border-color:#3A4352;color:#F3F5F8}
+.chip.on .sw{opacity:1}
+.chip .sw{opacity:.4;transition:opacity .2s}
+.seg{height:36px;min-width:54px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:#A4ABB6;font:700 13px/1 'Geist Mono',ui-monospace,monospace;cursor:pointer;transition:all .2s ease}
+.seg:hover{color:#F3F5F8}
+.seg.on{background:#F5B944;color:#1A1204;box-shadow:0 6px 22px rgba(245,185,68,.28)}
+.pill{position:absolute;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;border:0;font:600 11.5px/1 'Geist Mono',ui-monospace,monospace;cursor:pointer;white-space:nowrap;transition:transform .2s ease,filter .2s}
+.pill:hover{filter:brightness(1.15);transform:translateY(-50%) scale(1.04)}
+.pill.sel{outline:2px solid #F3F5F8;outline-offset:1px}
+.nx{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 13.5px/1 Manrope,system-ui,sans-serif;color:#A4ABB6}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#E8EDF4;cursor:pointer;text-align:left;font:500 14px/1.2 Manrope,system-ui,sans-serif;transition:background .2s,border-color .2s}
+.row:hover{background:#121821}
+.row.on{background:#141B26;border-color:#2B3443}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:12px;background:#F5B944;color:#1A1204;font:800 15px/1 Sora,system-ui,sans-serif;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease;box-shadow:0 10px 30px rgba(245,185,68,.25)}
+.cta:hover{color:#1A1204;transform:translateY(-2px);box-shadow:0 16px 40px rgba(245,185,68,.35)}
+.meter-fill{transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #07090D; color: #F3F5F8; font-family: Manrope, system-ui, sans-serif; padding: 28px 20px 40px">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+
+<header class="in" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 14px">
+    <div style="font: 800 20px/1 Sora, sans-serif; letter-spacing: 3px"><span style="color: #F5B944">KILL</span><span style="color: #F3F5F8">ZONE</span></div>
+    <div style="width: 1px; height: 22px; background: #232A35"></div>
+    <div style="font: 600 14px/1.2 Manrope, sans-serif; color: #A4ABB6">Gold trend · XAUUSD</div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+    <sc-for list="{{kzChips}}" as="k" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{k.border}}; background: {{k.bg}}; color: {{k.color}}; font: 600 12.5px/1 Manrope, sans-serif">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: {{k.dot}}"></span>{{k.label}}
+      </div>
+    </sc-for>
+  </div>
+</header>
+
+<section style="display: flex; flex-wrap: wrap; gap: 18px">
+  <div class="in" style="flex: 2 1 560px; min-width: 0; position: relative; overflow: hidden; border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 28px 30px; display: flex; flex-direction: column; gap: 20px; animation-delay: .08s">
+    <div style="position: absolute; right: -80px; top: -120px; width: 360px; height: 360px; border-radius: 50%; background: {{v.glow}}; filter: blur(40px); opacity: .55; pointer-events: none"></div>
+    <div style="font: 700 12px/1 'Geist Mono', monospace; letter-spacing: 2.2px; color: #A4ABB6">GOLD · {{tf}} TREND · RIGHT NOW</div>
+    <div style="display: flex; align-items: center; gap: 22px; flex-wrap: wrap">
+      <div style="width: 84px; height: 84px; flex: none; border-radius: 24px; display: grid; place-items: center; background: {{v.soft}}; border: 1px solid {{v.line}}">
+        <svg class="{{v.arrowCls}}" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="{{v.color}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg>
+      </div>
+      <h1 style="margin: 0; font: 800 54px/1.02 Sora, sans-serif; letter-spacing: -1.5px">Gold is {{v.verb}} <span style="color: {{v.color}}">{{v.word}}</span></h1>
+    </div>
+    <p style="margin: 0; max-width: 640px; font: 500 17px/1.55 Manrope, sans-serif; color: #C9CFD8">{{v.sentence}}</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end">
+      <div style="flex: 1 1 240px; min-width: 220px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; font: 600 13px/1 Manrope, sans-serif; color: #A4ABB6"><span>Trend strength</span><span style="color: #F3F5F8; font-family: 'Geist Mono', monospace">{{v.strength}}/100 · {{v.strengthWord}}</span></div>
+        <div style="height: 10px; border-radius: 99px; background: #1A2029; overflow: hidden"><div class="meter-fill" style="height: 100%; width: {{v.strengthPct}}; border-radius: 99px; background: {{v.color}}; box-shadow: 0 0 18px {{v.color}}"></div></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font: 600 13px/1 Manrope, sans-serif; color: #A4ABB6">{{agreeText}}</div>
+        <div style="display: flex; gap: 8px">
+          <sc-for list="{{agree}}" as="a" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 8px; background: #121820; border: 1px solid #1F2631; font: 600 12px/1 'Geist Mono', monospace; color: #E8EDF4"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{a.color}}"></span>{{a.id}} {{a.word}}</div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="in" style="flex: 1 1 300px; min-width: 0; border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; animation-delay: .16s">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span style="font: 700 12px/1 'Geist Mono', monospace; letter-spacing: 2px; color: #A4ABB6">XAUUSD SPOT</span>
+      <span style="display: flex; align-items: center; gap: 7px; font: 700 11px/1 'Geist Mono', monospace; color: #2EE6A6; letter-spacing: 1.5px"><span class="dot-up" style="width: 8px; height: 8px; border-radius: 50%; background: #2EE6A6"></span>LIVE</span>
+    </div>
+    <div class="{{flashCls}}" style="margin: 0 -10px; padding: 4px 10px; border-radius: 12px">
+      <div style="font: 700 46px/1.05 'Geist Mono', monospace; letter-spacing: -1px">{{priceText}}</div>
+      <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center; font: 700 14px/1 'Geist Mono', monospace; color: {{chgColor}}">{{chgText}} <span style="font: 500 13px/1 Manrope, sans-serif; color: #A4ABB6">in the last 24 hours</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #11161E; border: 1px solid #1C222C">
+      <div class="nx"><span style="display: flex; align-items: center; gap: 8px"><span style="color: #7FF2C7">▲</span>{{nx.upName}}</span><span style="font-family: 'Geist Mono', monospace; color: #F3F5F8">{{nx.up}} <span style="color: #7FF2C7">{{nx.upD}}</span></span></div>
+      <div class="nx"><span style="display: flex; align-items: center; gap: 8px"><span style="color: #FF9CA5">▼</span>{{nx.dnName}}</span><span style="font-family: 'Geist Mono', monospace; color: #F3F5F8">{{nx.dn}} <span style="color: #FF9CA5">{{nx.dnD}}</span></span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <span style="font: 700 15px/1.2 Sora, sans-serif">{{kzTitle}}</span>
+        <span style="font: 700 13px/1 'Geist Mono', monospace; color: #F5B944">{{kzTime}}</span>
+      </div>
+      <div style="height: 6px; border-radius: 99px; background: #1A2029; overflow: hidden"><div class="meter-fill" style="height: 100%; width: {{kzPct}}; background: #F5B944"></div></div>
+      <div style="font: 500 13px/1.5 Manrope, sans-serif; color: #A4ABB6">Killzones are the 3 busiest hours of each session. Gold moves most here.</div>
+    </div>
+  </div>
+</section>
+
+<section class="in" style="border-radius: 20px; border: 1px solid #1C222C; background: #0B0E13; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px; animation-delay: .24s">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+      <div style="font: 700 16px/1 Sora, sans-serif; padding-left: 4px">Gold chart</div>
+      <div role="group" aria-label="Timeframe" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0E1218; border: 1px solid #1C222C">
+        <sc-for list="{{tfs}}" as="t" hint-placeholder-count="3">
+          <button class="seg {{t.cls}}" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}">{{t.id}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div role="group" aria-label="Chart layers" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+        <button class="chip {{l.cls}}" aria-pressed="{{l.pressed}}" onClick="{{l.toggle}}"><span class="sw" style="width: 14px; height: 8px; border-radius: 3px; background: {{l.sw}}"></span>{{l.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div class="{{sweep}}" style="position: relative; height: 470px; border-radius: 14px; background: #090C11; overflow: hidden">
+    <svg viewBox="0 0 1000 460" preserveAspectRatio="none" role="img" aria-label="{{m.aria}}" style="position: absolute; inset: 0; width: 100%; height: 100%">
+      <path d="{{m.kz}}" fill="rgba(245,185,68,0.06)"></path>
+      <path d="{{m.grid}}" stroke="#161C25" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+      <path d="{{m.kzRib}}" fill="rgba(245,185,68,0.55)"></path>
+      <g class="layer {{cls.sr}}">
+        <g class="lv">
+          <rect x="8" y="{{m.res.y}}" width="860" height="{{m.res.h}}" fill="rgba(245,185,68,0.09)" stroke="rgba(245,185,68,0.45)" stroke-width="1" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"></rect>
+          <rect x="8" y="{{m.sup.y}}" width="860" height="{{m.sup.h}}" fill="rgba(245,185,68,0.09)" stroke="rgba(245,185,68,0.45)" stroke-width="1" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"></rect>
+        </g>
+      </g>
+      <g class="layer {{cls.plan}}">
+        <g class="lv2">
+          <rect x="{{m.planX}}" y="{{m.tpZone.y}}" width="{{m.planW}}" height="{{m.tpZone.h}}" fill="rgba(46,230,166,0.07)"></rect>
+          <rect x="{{m.planX}}" y="{{m.slZone.y}}" width="{{m.planW}}" height="{{m.slZone.h}}" fill="rgba(255,92,108,0.10)"></rect>
+          <path d="{{m.tpLine}}" stroke="#2EE6A6" stroke-width="1.5" stroke-dasharray="7 5" fill="none" vector-effect="non-scaling-stroke"></path>
+          <path d="{{m.slLine}}" stroke="#FF5C6C" stroke-width="1.5" stroke-dasharray="7 5" fill="none" vector-effect="non-scaling-stroke"></path>
+        </g>
+      </g>
+      <g class="layer {{cls.cloud}}">
+        <g class="cloud">
+          <path d="{{m.upCloud}}" fill="rgba(46,230,166,0.20)"></path>
+          <path d="{{m.dnCloud}}" fill="rgba(255,92,108,0.20)"></path>
+        </g>
+        <path class="draw" pathLength="1" d="{{m.slow}}" stroke="#7D8899" stroke-width="1.4" fill="none"></path>
+        <path class="draw" pathLength="1" d="{{m.fast}}" stroke="#E6ECF5" stroke-width="1.8" fill="none"></path>
+      </g>
+      <g class="layer {{cls.piv}}">
+        <path class="lv" d="{{m.piv}}" stroke="#6E9BFF" stroke-width="1.2" stroke-dasharray="3 4" fill="none" vector-effect="non-scaling-stroke"></path>
+      </g>
+      <g class="candles">
+        <path d="{{m.wickUp}}" stroke="#2EE6A6" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+        <path d="{{m.wickDn}}" stroke="#FF5C6C" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+        <path d="{{m.bodyUp}}" fill="#2EE6A6"></path>
+        <path d="{{m.bodyDn}}" fill="#FF5C6C"></path>
+      </g>
+      <g class="layer {{cls.path}}">
+        <g class="lv2">
+          <path d="{{m.cone}}" fill="{{v.coneFill}}"></path>
+          <path d="{{m.proj}}" stroke="{{v.color}}" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"></path>
+        </g>
+      </g>
+      <path d="{{m.priceLine}}" stroke="{{v.color}}" stroke-width="1" stroke-dasharray="2 3" fill="none" opacity="0.7" vector-effect="non-scaling-stroke"></path>
+    </svg>
+
+    <sc-if value="{{m.kzLabel.show}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; top: 10px; left: {{m.kzLabel.x}}%; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; background: rgba(245,185,68,.12); font: 700 10px/1 'Geist Mono', monospace; letter-spacing: 1.2px; color: #F7CB72; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 50%; background: #F5B944"></span>{{m.kzLabel.label}}</div>
+    </sc-if>
+    <sc-for list="{{m.gridLabels}}" as="g" hint-placeholder-count="5">
+      <div style="position: absolute; right: 8px; top: {{g.y}}%; transform: translateY(-50%); font: 500 11px/1 'Geist Mono', monospace; color: #5F6978">{{g.label}}</div>
+    </sc-for>
+    <sc-for list="{{m.timeLabels}}" as="t" hint-placeholder-count="5">
+      <div style="position: absolute; bottom: 8px; left: {{t.x}}%; transform: translateX(-50%); font: 500 11px/1 'Geist Mono', monospace; color: #7C8594; white-space: nowrap">{{t.label}}</div>
+    </sc-for>
+
+    <div class="layer {{cls.sr}}">
+      <sc-for list="{{m.zoneTags}}" as="z" hint-placeholder-count="2">
+        <div class="lv" style="position: absolute; left: 1.4%; top: {{z.y}}%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(245,185,68,.14); color: #F7CB72; font: 700 11px/1 Manrope, sans-serif; white-space: nowrap">{{z.label}}</div>
+      </sc-for>
+    </div>
+    <div class="layer {{cls.cloud}}">
+      <sc-for list="{{m.pins}}" as="p" hint-placeholder-count="2">
+        <div class="lv2" style="position: absolute; left: {{p.x}}%; top: {{p.y}}%; transform: translate(-50%, {{p.shift}}); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none">
+          <div style="padding: 5px 8px; border-radius: 7px; background: {{p.bg}}; color: #07090D; font: 800 10.5px/1 Manrope, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px {{p.shadow}}">{{p.label}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div class="layer {{cls.path}}">
+      <div class="lv2" style="position: absolute; left: {{m.projLabel.x}}%; top: {{m.projLabel.y}}%; transform: translate(-50%, -150%); font: 700 11px/1.2 Manrope, sans-serif; color: {{v.color}}; white-space: nowrap; text-align: center">{{m.projLabel.text}}</div>
+    </div>
+
+    <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" style="position: absolute; left: 0; top: 0; bottom: 0; width: 86.8%; cursor: crosshair"></div>
+
+    <sc-if value="{{hover.on}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; top: 0; bottom: 0; left: {{hover.x}}%; width: 1px; background: rgba(164,171,182,.35); pointer-events: none"></div>
+      <div style="position: absolute; left: 0; right: 13.2%; top: {{hover.y}}%; height: 1px; background: rgba(164,171,182,.25); pointer-events: none"></div>
+      <div style="position: absolute; top: 14px; left: {{hover.boxX}}%; width: 290px; padding: 12px 14px; border-radius: 12px; background: rgba(13,17,23,.94); border: 1px solid #2A3240; box-shadow: 0 18px 40px rgba(0,0,0,.5); pointer-events: none; display: flex; flex-direction: column; gap: 8px">
+        <div style="font: 700 12px/1 'Geist Mono', monospace; color: #A4ABB6">{{hover.time}}</div>
+        <div style="font: 700 20px/1 'Geist Mono', monospace">{{hover.close}}</div>
+        <div style="font: 500 11.5px/1.5 'Geist Mono', monospace; color: #A4ABB6">O {{hover.o}} · H {{hover.h}} · L {{hover.l}}</div>
+        <div style="display: flex; align-items: center; gap: 7px; font: 700 12.5px/1.35 Manrope, sans-serif; color: {{hover.color}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{hover.color}}"></span>{{hover.text}}</div>
+      </div>
+    </sc-if>
+
+    <div style="position: absolute; left: {{m.dot.x}}%; top: {{m.dot.y}}%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: {{v.color}}; pointer-events: none" class="{{v.dotCls}}"></div>
+
+    <sc-for list="{{pills}}" as="p" hint-placeholder-count="6">
+      <button class="pill {{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" style="top: {{p.y}}%; background: {{p.bg}}; color: {{p.fg}}"><span>{{p.name}}</span><span style="opacity: .9">{{p.price}}</span></button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 2px 4px; font: 500 13px/1.3 Manrope, sans-serif; color: #A4ABB6">
+    <span style="font: 700 12px/1 'Geist Mono', monospace; letter-spacing: 1.6px; color: #F5B944">READ IT IN 3 SECONDS</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 10px; border-radius: 3px; background: rgba(46,230,166,.45)"></span>Green cloud: trend is up</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 10px; border-radius: 3px; background: rgba(255,92,108,.45)"></span>Red cloud: trend is down</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 10px; border-radius: 3px; background: rgba(245,185,68,.4)"></span>Gold bands: floors and ceilings</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 0; border-top: 2px dashed #6E9BFF"></span>Blue lines: today's pivot levels</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 4px; border-radius: 2px; background: rgba(245,185,68,.7)"></span>Gold strip: killzone hours</span>
+    <span style="color: #7C8594">Hover the chart to read any candle.</span>
+  </div>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 18px">
+  <div class="in" style="flex: 1 1 420px; min-width: 0; border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation-delay: .32s">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px">
+      <h2 style="margin: 0; font: 700 18px/1.2 Sora, sans-serif">Price ladder</h2>
+      <span style="font: 500 13px/1 Manrope, sans-serif; color: #A4ABB6">Ceilings above, floors below</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{ladder}}" as="r" hint-placeholder-count="7">
+        <button class="row {{r.cls}}" onClick="{{r.pick}}" style="font-weight: {{r.weight}}">
+          <span style="width: 10px; height: 10px; flex: none; border-radius: 3px; background: {{r.color}}; box-shadow: 0 0 12px {{r.glow}}"></span>
+          <span style="flex: 1 1 auto; min-width: 0">{{r.name}} <span style="margin-left: 6px; font: 500 12.5px/1 Manrope, sans-serif; color: #7C8594">{{r.sub}}</span></span>
+          <span style="font: 600 13.5px/1 'Geist Mono', monospace; color: #E8EDF4">{{r.price}}</span>
+          <span style="width: 70px; text-align: right; font: 600 12.5px/1 'Geist Mono', monospace; color: {{r.distColor}}">{{r.dist}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+    <div class="in" style="border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; animation-delay: .4s">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 10px; height: 10px; border-radius: 3px; background: {{ex.color}}"></span>
+        <h2 style="margin: 0; font: 700 18px/1.2 Sora, sans-serif">{{ex.title}}</h2>
+      </div>
+      <p style="margin: 0; font: 500 15px/1.6 Manrope, sans-serif; color: #C9CFD8">{{ex.body}}</p>
+    </div>
+
+    <div class="in" style="border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; animation-delay: .48s">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+        <h2 style="margin: 0; font: 700 18px/1.2 Sora, sans-serif">Killzone plan levels</h2>
+        <span style="font: 600 12px/1 'Geist Mono', monospace; color: #A4ABB6">{{tf}}</span>
+      </div>
+      <sc-if value="{{plan.has}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div style="padding: 14px; border-radius: 12px; background: rgba(46,230,166,.08); border: 1px solid rgba(46,230,166,.25)"><div style="font: 600 12px/1 Manrope, sans-serif; color: #A4ABB6">Take profit</div><div style="margin-top: 8px; font: 700 18px/1 'Geist Mono', monospace; color: #2EE6A6">{{plan.tp}}</div><div style="margin-top: 6px; font: 600 12px/1 'Geist Mono', monospace; color: #A4ABB6">{{plan.tpDist}}</div></div>
+          <div style="padding: 14px; border-radius: 12px; background: rgba(255,92,108,.08); border: 1px solid rgba(255,92,108,.25)"><div style="font: 600 12px/1 Manrope, sans-serif; color: #A4ABB6">Stop loss</div><div style="margin-top: 8px; font: 700 18px/1 'Geist Mono', monospace; color: #FF8A95">{{plan.sl}}</div><div style="margin-top: 6px; font: 600 12px/1 'Geist Mono', monospace; color: #A4ABB6">{{plan.slDist}}</div></div>
+          <div style="padding: 14px; border-radius: 12px; background: #121820; border: 1px solid #1F2631"><div style="font: 600 12px/1 Manrope, sans-serif; color: #A4ABB6">Reward : risk</div><div style="margin-top: 8px; font: 700 18px/1 'Geist Mono', monospace">{{plan.rr}}</div><div style="margin-top: 6px; font: 600 12px/1 Manrope, sans-serif; color: #A4ABB6">{{plan.side}}</div></div>
+        </div>
+        <a class="cta" href="#trade">Trade gold on your Vantage account
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-if>
+      <sc-if value="{{plan.none}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 16px; border-radius: 12px; background: rgba(245,185,68,.08); border: 1px solid rgba(245,185,68,.28); font: 500 15px/1.6 Manrope, sans-serif; color: #E9DDC3">No plan while gold moves sideways. Killzone shows plan levels again when price breaks out of the cloud.</div>
+      </sc-if>
+    </div>
+  </div>
+</section>
+
+<footer style="padding: 6px 4px; font: 500 12.5px/1.6 Manrope, sans-serif; color: #7C8594">Killzone reads past prices (lagging indicators: moving averages, pivots and swing levels) to show the trend. The dotted trend path shows where price goes if the trend holds. It is analysis, not a trading signal. Trading involves risk.</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"trend":{"editor":"enum","options":["up","down","side"],"default":"up","section":"Scenario"},"$preview":{"width":1440,"height":1640}}'>
+var C_UP = '#2EE6A6', C_DN = '#FF5C6C', C_SD = '#F5B944', C_PIV = '#6E9BFF';
+var VW = 1000, PL = 8, PR = 770, PE = 868, PT = 34, PB = 430;
+var TF = { '15m': { seed: 7, vol: 1.7, step: 15 }, '1H': { seed: 21, vol: 3.4, step: 60 }, '4H': { seed: 43, vol: 7.6, step: 240 } };
+var KZ = [{ name: 'Asia', short: 'ASIA KILLZONE', from: 0, to: 3 }, { name: 'London', short: 'LONDON KILLZONE', from: 7, to: 10 }, { name: 'New York', short: 'NY KILLZONE', from: 13, to: 16 }];
+var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function rnd(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function ema(v, n) { var k = 2 / (n + 1), o = [], e = v[0]; for (var i = 0; i < v.length; i++) { e = i === 0 ? v[0] : v[i] * k + e * (1 - k); o.push(e); } return o; }
+function fmt(v, d) { return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function pct(v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '%'; }
+function series(trend, tf) {
+  var c = TF[tf], r = rnd(c.seed + (trend === 'down' ? 101 : trend === 'side' ? 211 : 0)), v = c.vol, p = 0, out = [];
+  for (var i = 0; i < 80; i++) {
+    var d = 0, late = i >= 26;
+    if (trend === 'up') d = late ? v * 0.34 : -v * 0.12;
+    if (trend === 'down') d = late ? -v * 0.34 : v * 0.12;
+    if (trend !== 'side' && i >= 56 && i < 61) d = -d * 0.8;
+    if (trend === 'side') d = -p * 0.16;
+    var o = p, cl = o + d + (r() - 0.5) * v * 1.5;
+    out.push({ o: o, h: Math.max(o, cl) + r() * v * 0.8, l: Math.min(o, cl) - r() * v * 0.8, c: cl });
+    p = cl;
+  }
+  var sh = 3645.24 - p;
+  return out.map(function (k) { return { o: k.o + sh, h: k.h + sh, l: k.l + sh, c: k.c + sh }; });
+}
+function verdictOf(cs) {
+  var cl = cs.map(function (k) { return k.c; }), f = ema(cl, 8), s = ema(cl, 21), i = cl.length - 1;
+  if (cl[i] > Math.max(f[i], s[i]) && f[i] > s[i]) return 'up';
+  if (cl[i] < Math.min(f[i], s[i]) && f[i] < s[i]) return 'down';
+  return 'side';
+}
+function regress(v) {
+  var n = v.length, mx = (n - 1) / 2, my = 0, i; for (i = 0; i < n; i++) my += v[i]; my /= n;
+  var sxy = 0, sxx = 0; for (i = 0; i < n; i++) { sxy += (i - mx) * (v[i] - my); sxx += (i - mx) * (i - mx); }
+  var b = sxy / sxx, a = my - b * mx, ss = 0; for (i = 0; i < n; i++) { var e = v[i] - (a + b * i); ss += e * e; }
+  return { b: b, sd: Math.sqrt(ss / n) };
+}
+function liveDelta(tick, v) { var r = rnd(tick * 13 + 5); return Math.sin(tick * 1.3) * v * 0.35 + (r() - 0.5) * v * 0.4; }
+function timeLabel(ms, tf) { var d = new Date(ms), hh = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); return tf === '4H' ? DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() : DAYS[d.getUTCDay()] + ' ' + hh; }
+function kzState(now) {
+  var d = new Date(now), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  var live = KZ.filter(function (k) { return h >= k.from && h < k.to; })[0] || null;
+  if (live) return { live: live, next: live, mins: Math.max(0, Math.round((live.to - h) * 60)), pct: (h - live.from) / (live.to - live.from) };
+  var up = KZ.filter(function (k) { return h < k.from; })[0] || KZ[0];
+  var start = h < up.from ? up.from : up.from + 24;
+  return { live: null, next: up, mins: Math.max(0, Math.round((start - h) * 60)), pct: 0 };
+}
+function mins(m) { return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; }
+
+function build(trend, tf, tick, n, now) {
+  var cfg = TF[tf], v = cfg.vol, step = cfg.step * 60000;
+  var cs = series(trend, tf).slice(80 - n);
+  var dl = liveDelta(tick, v), last = cs[n - 1], lc = last.c + dl;
+  cs[n - 1] = { o: last.o, h: Math.max(last.h, lc), l: Math.min(last.l, lc), c: lc };
+  var cl = cs.map(function (k) { return k.c; }), f = ema(cl, 8), s = ema(cl, 21), i = n - 1, price = cl[i];
+  var tEnd = Math.floor(now / step) * step, tOf = function (j) { return tEnd - (n - 1 - j) * step; };
+  var k = Math.floor(n * 0.6), pH = -1e9, pLo = 1e9, j, q;
+  for (j = 0; j < k; j++) { pH = Math.max(pH, cs[j].h); pLo = Math.min(pLo, cs[j].l); }
+  var pC = cs[k - 1].c, P = (pH + pLo + pC) / 3, R1 = 2 * P - pLo, S1 = 2 * P - pH, R2 = P + (pH - pLo), S2 = P - (pH - pLo);
+  var sh = [], sl = [];
+  for (j = 3; j < n - 4; j++) { var isH = true, isL = true; for (q = 1; q <= 3; q++) { if (cs[j].h <= cs[j - q].h || cs[j].h <= cs[j + q].h) isH = false; if (cs[j].l >= cs[j - q].l || cs[j].l >= cs[j + q].l) isL = false; } if (isH) sh.push(cs[j].h); if (isL) sl.push(cs[j].l); }
+  var band = v * 0.9;
+  var above = sh.filter(function (x) { return x > price + band; }), below = sl.filter(function (x) { return x < price - band; });
+  var res = above.length ? Math.min.apply(null, above) : null, sup = below.length ? Math.max.apply(null, below) : null;
+  var resT = res == null ? 0 : sh.filter(function (x) { return Math.abs(x - res) <= band * 1.2; }).length;
+  var supT = sup == null ? 0 : sl.filter(function (x) { return Math.abs(x - sup) <= band * 1.2; }).length;
+  var vd = verdictOf(cs);
+  var rg = regress(cl.slice(-20)), slope = vd === 'side' ? 0 : rg.b, steps = 12;
+  var projEnd = price + slope * steps, coneW = rg.sd * 1.2 + v * 1.1;
+  var plan = vd === 'up' ? { tp: price + v * 9, sl: price - v * 2.2 } : vd === 'down' ? { tp: price - v * 9, sl: price + v * 2.2 } : null;
+  var lo = 1e9, hi = -1e9;
+  cs.forEach(function (c) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); });
+  [P, R1, S1, projEnd + coneW, projEnd - coneW].concat(plan ? [plan.tp, plan.sl] : []).concat(res ? [res + band] : []).concat(sup ? [sup - band] : []).forEach(function (x) { lo = Math.min(lo, x); hi = Math.max(hi, x); });
+  var pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  var Y = function (p) { return PB - (p - lo) / (hi - lo) * (PB - PT); };
+  var slot = (PR - PL) / n, X = function (j) { return PL + (j + 0.5) * slot; }, bw = slot * 0.62;
+  var pc = function (x) { return (x / VW * 100).toFixed(3); }, py = function (y) { return (y / 460 * 100).toFixed(3); };
+  var wu = '', wd = '', bu = '', bd = '';
+  cs.forEach(function (c, j) {
+    var x = X(j), up = c.c >= c.o, top = Y(Math.max(c.o, c.c)), ht = Math.max(1.2, Math.abs(Y(c.o) - Y(c.c)));
+    var w = 'M' + x.toFixed(2) + ' ' + Y(c.h).toFixed(2) + 'V' + Y(c.l).toFixed(2);
+    var b = 'M' + (x - bw / 2).toFixed(2) + ' ' + top.toFixed(2) + 'h' + bw.toFixed(2) + 'v' + ht.toFixed(2) + 'h' + (-bw).toFixed(2) + 'Z';
+    if (up) { wu += w; bu += b; } else { wd += w; bd += b; }
+  });
+  var line = function (arr, from) { var d = ''; for (var j = from; j < n; j++) d += (j === from ? 'M' : 'L') + X(j).toFixed(2) + ' ' + Y(arr[j]).toFixed(2); return d; };
+  var upC = '', dnC = '', start = 4;
+  var runStart = start;
+  for (j = start; j <= n; j++) {
+    var sgn = j < n ? f[j] >= s[j] : null, prev = f[runStart] >= s[runStart];
+    if (j === n || sgn !== prev) {
+      var end = Math.min(j, n - 1), poly = '';
+      for (q = runStart; q <= end; q++) poly += (q === runStart ? 'M' : 'L') + X(q).toFixed(2) + ' ' + Y(f[q]).toFixed(2);
+      for (q = end; q >= runStart; q--) poly += 'L' + X(q).toFixed(2) + ' ' + Y(s[q]).toFixed(2);
+      poly += 'Z';
+      if (prev) upC += poly; else dnC += poly;
+      runStart = j;
+    }
+  }
+  var pins = [];
+  for (j = 21; j < n; j++) {
+    var a = f[j] >= s[j], b = f[j - 1] >= s[j - 1];
+    if (a !== b) pins.push(a ? { x: pc(X(j)), y: py(Y(cs[j].l) + 12), shift: '0', label: '▲ Trend turned up', bg: C_UP, shadow: 'rgba(46,230,166,.35)' } : { x: pc(X(j)), y: py(Y(cs[j].h) - 12), shift: '-100%', label: '▼ Trend turned down', bg: C_DN, shadow: 'rgba(255,92,108,.35)' });
+  }
+  pins = pins.slice(-3);
+  var sinceIdx = 0; for (j = n - 1; j > 0; j--) { if ((f[j] >= s[j]) !== (f[j - 1] >= s[j - 1])) { sinceIdx = j; break; } }
+  var lvX = X(k);
+  var piv = [['R2', R2], ['R1', R1], ['P', P], ['S1', S1], ['S2', S2]].filter(function (p) { return p[1] > lo && p[1] < hi; });
+  var pivPath = piv.map(function (p) { return 'M' + lvX.toFixed(2) + ' ' + Y(p[1]).toFixed(2) + 'H' + PE; }).join('');
+  var gridStep = [1, 2, 2.5, 5, 10, 20, 25, 50].map(function (m) { return m; }).filter(function (m) { return (hi - lo) / m <= 7; })[0] || 50;
+  var grid = '', gridLabels = [];
+  for (var g = Math.ceil(lo / gridStep) * gridStep; g < hi; g += gridStep) { var gy = Y(g); if (gy > PT - 4 && gy < PB + 2) { grid += 'M' + PL + ' ' + gy.toFixed(2) + 'H' + PE; gridLabels.push({ y: py(gy), label: fmt(g, 0) }); } }
+  var kz = '', kzRib = '', kzLabel = { show: false, x: 0, label: '' }, runs = [], cur = null;
+  if (tf !== '4H') {
+    for (j = 0; j < n; j++) {
+      var dd = new Date(tOf(j)), hh = dd.getUTCHours() + dd.getUTCMinutes() / 60;
+      var zone = KZ.filter(function (z) { return hh >= z.from && hh < z.to; })[0];
+      if (zone && cur && cur.zone === zone && cur.b === j - 1) cur.b = j;
+      else if (zone) { cur = { zone: zone, a: j, b: j }; runs.push(cur); }
+      else cur = null;
+    }
+    runs.forEach(function (r0, idx) {
+      var xa = X(r0.a) - slot / 2, xb = X(r0.b) + slot / 2;
+      kzRib += 'M' + xa.toFixed(2) + ' ' + (PB - 5) + 'H' + xb.toFixed(2) + 'V' + PB + 'H' + xa.toFixed(2) + 'Z';
+      if (idx === runs.length - 1) { kz = 'M' + xa.toFixed(2) + ' ' + PT + 'H' + xb.toFixed(2) + 'V' + PB + 'H' + xa.toFixed(2) + 'Z'; kzLabel = { show: true, x: pc(xa + 4), label: r0.zone.short }; }
+    });
+  }
+  var timeLabels = []; var every = Math.round(n / 5);
+  for (j = Math.round(every / 2); j < n - 2; j += every) timeLabels.push({ x: pc(X(j)), label: timeLabel(tOf(j), tf) });
+  var x0 = X(i), coneU = '', coneL = '', proj = 'M' + x0.toFixed(2) + ' ' + Y(price).toFixed(2);
+  for (q = 0; q <= steps; q++) {
+    var xx = x0 + (PE - 8 - x0) * q / steps, mid = price + slope * q, w2 = coneW * Math.sqrt(q / steps);
+    proj += 'L' + xx.toFixed(2) + ' ' + Y(mid).toFixed(2);
+    coneU += (q === 0 ? 'M' : 'L') + xx.toFixed(2) + ' ' + Y(mid + w2).toFixed(2);
+    coneL = 'L' + xx.toFixed(2) + ' ' + Y(mid - w2).toFixed(2) + coneL;
+  }
+  var zoneRect = function (lv) { return lv == null ? { y: -50, h: 0 } : { y: Y(lv + band / 2).toFixed(2), h: Math.max(2, Y(lv - band / 2) - Y(lv + band / 2)).toFixed(2) }; };
+  var zoneTags = [];
+  if (res != null) zoneTags.push({ y: py(Y(res)), label: resT > 1 ? 'Ceiling · sellers turned price down ' + resT + '×' : 'Ceiling · sellers turned price down here' });
+  if (sup != null) zoneTags.push({ y: py(Y(sup)), label: supT > 1 ? 'Floor · buyers lifted price ' + supT + '×' : 'Floor · buyers lifted price here' });
+  var planX = x0, planW = PE - x0;
+  var tpZone = plan ? { y: Math.min(Y(plan.tp), Y(price)).toFixed(2), h: Math.abs(Y(plan.tp) - Y(price)).toFixed(2) } : { y: -50, h: 0 };
+  var slZone = plan ? { y: Math.min(Y(plan.sl), Y(price)).toFixed(2), h: Math.abs(Y(plan.sl) - Y(price)).toFixed(2) } : { y: -50, h: 0 };
+  return {
+    cs: cs, f: f, s: s, n: n, price: price, vd: vd, v: v, X: X, Y: Y, tOf: tOf, lo: lo, hi: hi,
+    P: P, R1: R1, R2: R2, S1: S1, S2: S2, pH: pH, pLo: pLo, pC: pC, res: res, sup: sup, resT: resT, supT: supT, plan: plan, rg: rg,
+    sinceIdx: sinceIdx, piv: piv, lvX: lvX,
+    svg: {
+      aria: 'Gold ' + tf + ' candle chart with trend cloud, pivots, floors and ceilings, and plan levels', kz: kz, grid: grid, wickUp: wu, wickDn: wd, bodyUp: bu, bodyDn: bd, upCloud: upC, dnCloud: dnC,
+      fast: line(f, 4), slow: line(s, 4), piv: pivPath, res: zoneRect(res), sup: zoneRect(sup),
+      tpLine: plan ? 'M' + planX.toFixed(2) + ' ' + Y(plan.tp).toFixed(2) + 'H' + PE : '', slLine: plan ? 'M' + planX.toFixed(2) + ' ' + Y(plan.sl).toFixed(2) + 'H' + PE : '',
+      tpZone: tpZone, slZone: slZone, planX: planX.toFixed(2), planW: planW.toFixed(2),
+      cone: coneU + coneL + 'Z', proj: proj, priceLine: 'M' + PL + ' ' + Y(price).toFixed(2) + 'H' + PE,
+      kzRib: kzRib, kzLabel: kzLabel, gridLabels: gridLabels, timeLabels: timeLabels, zoneTags: zoneTags, pins: pins,
+      pivTags: piv.map(function (p) { return { x: pc(lvX), y: py(Y(p[1])), label: p[0] }; }),
+      dot: { x: pc(x0), y: py(Y(price)) },
+      projLabel: { x: pc(x0 + (PE - x0) * 0.62), y: py(Math.min(Y(projEnd + coneW * 0.8), Y(price)) - 6), text: vd === 'side' ? 'Range if nothing breaks' : 'If the trend holds' }
+    }
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tf: '1H', layers: { cloud: true, piv: true, sr: true, plan: true, path: true }, tick: 1, now: Date.now(), gen: 0, explain: 'NOW', hover: -1 };
+  }
+  componentDidMount() {
+    var self = this;
+    this.timer = setInterval(function () { self.setState({ tick: self.state.tick + 1, now: Date.now() }); }, 2200);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    var self = this, st = this.state, trend = this.props.trend ?? 'up', tf = st.tf;
+    var m = build(trend, tf, st.tick, 80, st.now);
+    var vd = m.vd, price = m.price;
+    var col = vd === 'up' ? C_UP : vd === 'down' ? C_DN : C_SD;
+    var strength = Math.round(100 * Math.tanh(Math.abs(m.rg.b / m.v) * 2.4));
+    if (vd === 'side') strength = Math.min(strength, 24);
+    var since = timeLabel(m.tOf(m.sinceIdx), tf === '4H' ? '1H' : tf);
+    var lv = m.piv.map(function (p) { return { key: p[0], price: p[1] }; });
+    if (m.res != null) lv.push({ key: 'RES', price: m.res });
+    if (m.sup != null) lv.push({ key: 'SUP', price: m.sup });
+    var gap = m.v * 0.5;
+    var upL = lv.filter(function (l) { return l.price > price + gap; }).sort(function (a, b) { return a.price - b.price; })[0];
+    var dnL = lv.filter(function (l) { return l.price < price - gap; }).sort(function (a, b) { return b.price - a.price; })[0];
+    var ceil = upL ? upL.price : null, floor = dnL ? dnL.price : null;
+    var dist0 = function (p) { return pct((p - price) / price * 100); };
+    var nx = { upName: 'Next ceiling', up: ceil != null ? fmt(ceil, 1) : 'fresh highs', upD: ceil != null ? dist0(ceil) : '', dnName: 'Next floor', dn: floor != null ? fmt(floor, 1) : 'fresh lows', dnD: floor != null ? dist0(floor) : '' };
+    var v = {
+      color: col, soft: vd === 'up' ? 'rgba(46,230,166,.12)' : vd === 'down' ? 'rgba(255,92,108,.12)' : 'rgba(245,185,68,.12)',
+      line: vd === 'up' ? 'rgba(46,230,166,.35)' : vd === 'down' ? 'rgba(255,92,108,.35)' : 'rgba(245,185,68,.35)',
+      glow: vd === 'up' ? 'rgba(46,230,166,.22)' : vd === 'down' ? 'rgba(255,92,108,.22)' : 'rgba(245,185,68,.2)',
+      coneFill: vd === 'up' ? 'rgba(46,230,166,0.10)' : vd === 'down' ? 'rgba(255,92,108,0.10)' : 'rgba(245,185,68,0.09)',
+      arrowCls: 'arrow-' + vd, dotCls: 'dot-' + vd,
+      verb: vd === 'side' ? 'moving' : 'trending', word: vd === 'up' ? 'UP' : vd === 'down' ? 'DOWN' : 'SIDEWAYS',
+      sentence: vd === 'up' ? 'Price is above the green trend cloud. Buyers have been in control since ' + since + '. ' + (ceil != null ? 'The next ceiling is ' + fmt(ceil, 1) + '.' : 'Gold is at fresh highs, with no ceiling nearby.')
+        : vd === 'down' ? 'Price is below the red trend cloud. Sellers have been in control since ' + since + '. ' + (floor != null ? 'The next floor is ' + fmt(floor, 1) + '.' : 'Gold is at fresh lows, with no floor nearby.')
+        : 'Price is stuck inside the trend cloud, with no clear direction. Wait for a break above ' + fmt(ceil != null ? ceil : m.hi, 1) + ' or below ' + fmt(floor != null ? floor : m.lo, 1) + '.',
+      strength: strength, strengthPct: Math.max(6, strength) + '%', strengthWord: strength >= 70 ? 'Strong' : strength >= 45 ? 'Steady' : 'Weak'
+    };
+    var agree = ['15m', '1H', '4H'].map(function (t) { var a = verdictOf(series(trend, t)); return { id: t, word: a === 'up' ? 'up' : a === 'down' ? 'down' : 'flat', color: a === 'up' ? C_UP : a === 'down' ? C_DN : C_SD, same: a === vd }; });
+    var nAgree = agree.filter(function (a) { return a.same; }).length;
+    var on = st.layers, cls = {}; Object.keys(on).forEach(function (key) { cls[key] = on[key] ? 'on' : 'off'; });
+    var dist = function (p) { return pct((p - price) / price * 100); };
+    var items = [];
+    if (on.piv) m.piv.forEach(function (p) { items.push({ key: p[0], name: p[0] === 'P' ? 'Pivot' : p[0], price: p[1], bg: '#18223A', fg: '#B9CCFF', color: C_PIV }); });
+    if (on.sr && m.res != null) items.push({ key: 'RES', name: 'Ceiling', price: m.res, bg: '#2B2414', fg: '#F7CB72', color: C_SD });
+    if (on.sr && m.sup != null) items.push({ key: 'SUP', name: 'Floor', price: m.sup, bg: '#2B2414', fg: '#F7CB72', color: C_SD });
+    if (on.plan && m.plan) { items.push({ key: 'TP', name: 'TP', price: m.plan.tp, bg: '#0F2E26', fg: '#7FF2C7', color: C_UP }); items.push({ key: 'SL', name: 'SL', price: m.plan.sl, bg: '#35181E', fg: '#FF9CA5', color: C_DN }); }
+    items.push({ key: 'NOW', name: 'NOW', price: price, bg: col, fg: '#07090D', color: col });
+    var placed = items.map(function (it) { return Object.assign({}, it, { y: m.Y(it.price) / 460 * 100 }); }).sort(function (a, b) { return a.y - b.y; });
+    for (var z = 1; z < placed.length; z++) if (placed[z].y - placed[z - 1].y < 5.6) placed[z].y = placed[z - 1].y + 5.6;
+    var pills = placed.map(function (it) { return { y: it.y.toFixed(2), name: it.name, price: fmt(it.price, it.key === 'NOW' ? 2 : 1), bg: it.bg, fg: it.fg, cls: it.key === st.explain ? 'sel' : '', aria: it.name + ' ' + fmt(it.price, 1) + ', explain', pick: function () { self.setState({ explain: it.key }); } }; });
+    var ladder = items.slice().sort(function (a, b) { return b.price - a.price; }).map(function (it) {
+      var isNow = it.key === 'NOW', d = (it.price - price) / price * 100;
+      var sub = isNow ? '' : it.key === 'TP' || it.key === 'SL' ? 'Killzone plan' : it.key === 'RES' || it.key === 'SUP' ? 'swing zone' : it.key === 'P' ? 'today’s pivot' : 'pivot ' + it.key;
+      return { name: isNow ? 'Gold now' : it.key === 'TP' ? 'Take profit' : it.key === 'SL' ? 'Stop loss' : it.price > price ? 'Ceiling' : 'Floor', sub: sub,
+        price: fmt(it.price, isNow ? 2 : 1), dist: isNow ? 'live' : dist(it.price), distColor: isNow ? col : d >= 0 ? '#7FF2C7' : '#FF9CA5',
+        color: it.color, glow: isNow ? col : 'transparent', weight: isNow ? '800' : '500', cls: it.key === st.explain ? 'on' : '', pick: function () { self.setState({ explain: it.key }); } };
+    });
+    var PV = { R1: m.R1, R2: m.R2, S1: m.S1, S2: m.S2 };
+    var pivEx = function (key) {
+      var p = PV[key], was = key.charAt(0) === 'R' ? 'ceiling' : 'floor';
+      if (p > price) return ['Ceiling · pivot ' + key, 'Pivot ' + key + ' (' + fmt(p, 1) + ') sits above the price, so it works as a ceiling. Price often slows down or turns lower near here. A clean break above it is a sign of strength.', C_PIV];
+      return ['Floor · pivot ' + key, 'Pivot ' + key + ' (' + fmt(p, 1) + ') sits below the price, so it works as a floor' + (was === 'ceiling' ? ': gold broke above this old ceiling, and dips often stop near it now.' : '. Dips often slow down or bounce near here. A clean break below it is a sign of weakness.'), C_PIV];
+    };
+    var EX = {
+      NOW: ['Gold now', 'The live gold price, updating every few seconds. The pulsing dot on the chart shows where it is right now, and the dotted line shows where it goes if the trend holds.', col],
+      P: ['Today’s pivot', 'The balance price for today, worked out from the last session’s high (' + fmt(m.pH, 1) + '), low (' + fmt(m.pLo, 1) + ') and close (' + fmt(m.pC, 1) + '). Gold is ' + (price > m.P ? 'above it, so buyers have the edge.' : 'below it, so sellers have the edge.'), C_PIV],
+      R1: pivEx('R1'), R2: pivEx('R2'), S1: pivEx('S1'), S2: pivEx('S2'),
+      RES: ['Ceiling zone', 'Sellers turned gold back down from this area' + (m.resT > 1 ? ' ' + m.resT + ' times' : '') + ' on this chart. Expect a fight here before price can go higher.', C_SD],
+      SUP: ['Floor zone', 'Buyers stepped in and lifted gold from this area' + (m.supT > 1 ? ' ' + m.supT + ' times' : '') + ' on this chart. Expect support here if price dips.', C_SD],
+      TP: ['Take profit', 'Killzone’s target if the trend keeps going. Many traders close part or all of a trade here.', C_UP],
+      SL: ['Stop loss', 'The level where the trend idea is proven wrong. Getting out here keeps a small loss small.', C_DN]
+    };
+    var ex = EX[st.explain] || EX.NOW;
+    var plan = m.plan ? { has: true, none: false, tp: fmt(m.plan.tp, 1), sl: fmt(m.plan.sl, 1), tpDist: dist(m.plan.tp), slDist: dist(m.plan.sl), rr: (Math.abs(m.plan.tp - price) / Math.abs(m.plan.sl - price)).toFixed(1) + ' : 1', side: vd === 'up' ? 'Following the up trend' : 'Following the down trend' } : { has: false, none: true };
+    var hv = { on: false };
+    if (st.hover >= 0 && st.hover < m.n) {
+      var c = m.cs[st.hover], hx = m.X(st.hover) / VW * 100, hu = m.f[st.hover] >= m.s[st.hover];
+      var hvd = st.hover < 21 ? 'side' : (c.c > Math.max(m.f[st.hover], m.s[st.hover]) && hu ? 'up' : c.c < Math.min(m.f[st.hover], m.s[st.hover]) && !hu ? 'down' : 'side');
+      hv = { on: true, x: hx.toFixed(2), y: (m.Y(c.c) / 460 * 100).toFixed(2), boxX: (hx > 50 ? hx - 27 : hx + 2).toFixed(2), time: timeLabel(m.tOf(st.hover), '1H'), close: fmt(c.c, 2), o: fmt(c.o, 1), h: fmt(c.h, 1), l: fmt(c.l, 1),
+        color: hvd === 'up' ? C_UP : hvd === 'down' ? C_DN : C_SD, text: hvd === 'up' ? 'Up trend: price above the cloud' : hvd === 'down' ? 'Down trend: price below the cloud' : 'No clear trend: price inside the cloud' };
+    }
+    var k = kzState(st.now);
+    var kzChips = KZ.map(function (z) { var live = k.live && k.live.name === z.name; return { label: z.name + ' ' + String(z.from).padStart(2, '0') + '–' + String(z.to).padStart(2, '0') + ' UTC' + (live ? ' · live' : ''), border: live ? 'rgba(245,185,68,.5)' : '#1F2631', bg: live ? 'rgba(245,185,68,.12)' : '#0D1117', color: live ? '#F7CB72' : '#A4ABB6', dot: live ? '#F5B944' : '#3A4352' }; });
+    var d1 = liveDelta(st.tick, m.v), d0 = liveDelta(st.tick - 1, m.v);
+    var dayAgo = m.cs[Math.max(0, m.n - 1 - Math.round(1440 / TF[tf].step))].c, chg = (price - dayAgo) / dayAgo * 100;
+    var labels = { cloud: 'Trend cloud', piv: 'Pivots', sr: 'Floors & ceilings', plan: 'TP / SL', path: 'Trend path' };
+    var sw = { cloud: 'linear-gradient(90deg,#2EE6A6 50%,#FF5C6C 50%)', piv: C_PIV, sr: C_SD, plan: 'linear-gradient(90deg,#2EE6A6 50%,#FF5C6C 50%)', path: col };
+    return {
+      tf: tf, v: v, m: m.svg, cls: cls, nx: nx, sweep: st.gen % 2 ? 'sweep-b' : 'sweep-a', hover: hv, ex: { title: ex[0], body: ex[1], color: ex[2] }, plan: plan,
+      agree: agree, agreeText: nAgree + ' of 3 timeframes agree',
+      tfs: ['15m', '1H', '4H'].map(function (t) { return { id: t, cls: t === tf ? 'on' : '', pressed: t === tf ? 'true' : 'false', pick: function () { if (t !== self.state.tf) self.setState({ tf: t, gen: self.state.gen + 1, hover: -1 }); } }; }),
+      layers: Object.keys(labels).map(function (key) { return { label: labels[key], sw: sw[key], cls: on[key] ? 'on' : '', pressed: on[key] ? 'true' : 'false', toggle: function () { var nl = Object.assign({}, self.state.layers); nl[key] = !nl[key]; self.setState({ layers: nl }); } }; }),
+      pills: pills, ladder: ladder, kzChips: kzChips,
+      kzTitle: k.live ? k.live.name + ' killzone is live' : 'Next: ' + k.next.name + ' killzone', kzTime: k.live ? mins(k.mins) + ' left' : 'opens in ' + mins(k.mins), kzPct: Math.round((k.live ? k.pct : 0) * 100) + '%',
+      priceText: fmt(price, 2), chgText: pct(chg), chgColor: chg >= 0 ? C_UP : C_DN,
+      flashCls: (d1 >= d0 ? 'flash-up' : 'flash-dn') + (st.tick % 2 ? 'a' : 'b'),
+      onMove: function (e) { var r = e.currentTarget.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * 868, idx = Math.round((xv - PL) / ((PR - PL) / 80) - 0.5); idx = Math.max(0, Math.min(79, idx)); if (idx !== self.state.hover) self.setState({ hover: idx }); },
+      onLeave: function () { self.setState({ hover: -1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

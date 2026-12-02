@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trend states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&amp;family=Manrope:wght@400;500;600;700;800&amp;family=Geist+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07090D}
+*{box-sizing:border-box}
+a{color:#8FB0FF}a:hover{color:#C8D6FF}
+@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.in{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.paint{animation:sweep 1.3s .3s cubic-bezier(.65,0,.35,1) both}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;animation-delay:0s!important}}
+</style>
+</helmet>
+<div style="width: 1440px; height: 600px; background: #07090D; color: #F3F5F8; font-family: Manrope, system-ui, sans-serif; padding: 44px 48px; display: flex; flex-direction: column; gap: 26px">
+  <div style="display: flex; align-items: baseline; justify-content: space-between">
+    <h2 style="margin: 0; font: 800 30px/1.1 Sora, sans-serif; letter-spacing: -0.5px">One look, one answer</h2>
+    <div style="font: 500 15px/1.4 Manrope, sans-serif; color: #A4ABB6">The verdict, colour and plan change with the trend. Sideways never pushes a trade.</div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; flex: 1 1 auto">
+    <sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+      <div class="in" style="position: relative; overflow: hidden; border-radius: 20px; border: 1px solid #1C222C; background: #0D1117; padding: 24px; display: flex; flex-direction: column; gap: 14px; animation-delay: {{c.delay}}">
+        <div style="position: absolute; right: -70px; top: -90px; width: 240px; height: 240px; border-radius: 50%; background: {{c.glow}}; filter: blur(36px); opacity: .6; pointer-events: none"></div>
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div style="width: 52px; height: 52px; flex: none; border-radius: 16px; display: grid; place-items: center; background: {{c.soft}}; border: 1px solid {{c.line}}">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{c.color}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate({{c.rot}}deg)" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg>
+          </div>
+          <div style="font: 800 26px/1.08 Sora, sans-serif; letter-spacing: -0.5px">Gold is {{c.verb}}<span style="display: block; color: {{c.color}}">{{c.word}}</span></div>
+        </div>
+        <div style="position: relative; height: 170px; border-radius: 12px; background: #090C11; overflow: hidden">
+          <svg viewBox="0 0 400 170" preserveAspectRatio="none" role="img" aria-label="{{c.aria}}" style="position: absolute; inset: 0; width: 100%; height: 100%">
+            <g class="paint">
+              <path d="{{c.upCloud}}" fill="rgba(46,230,166,0.22)"></path>
+              <path d="{{c.dnCloud}}" fill="rgba(255,92,108,0.22)"></path>
+              <path d="{{c.wickUp}}" stroke="#2EE6A6" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+              <path d="{{c.wickDn}}" stroke="#FF5C6C" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"></path>
+              <path d="{{c.bodyUp}}" fill="#2EE6A6"></path>
+              <path d="{{c.bodyDn}}" fill="#FF5C6C"></path>
+              <path d="{{c.range}}" stroke="#F5B944" stroke-width="1.5" stroke-dasharray="6 5" fill="none" vector-effect="non-scaling-stroke"></path>
+            </g>
+          </svg>
+        </div>
+        <p style="margin: 0; font: 500 15px/1.55 Manrope, sans-serif; color: #C9CFD8">{{c.sentence}}</p>
+        <div style="margin-top: auto; padding: 12px 14px; border-radius: 12px; background: {{c.soft}}; border: 1px solid {{c.line}}; font: 600 13.5px/1.45 Manrope, sans-serif; color: #E8EDF4">{{c.plan}}</div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":600}}'>
+function rnd(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function ema(v, n) { var k = 2 / (n + 1), o = [], e = v[0]; for (var i = 0; i < v.length; i++) { e = i === 0 ? v[0] : v[i] * k + e * (1 - k); o.push(e); } return o; }
+function series(trend) {
+  var r = rnd(21 + (trend === 'down' ? 101 : trend === 'side' ? 211 : 0)), v = 3.4, p = 0, out = [];
+  for (var i = 0; i < 80; i++) {
+    var d = 0, late = i >= 26;
+    if (trend === 'up') d = late ? v * 0.34 : -v * 0.12;
+    if (trend === 'down') d = late ? -v * 0.34 : v * 0.12;
+    if (trend !== 'side' && i >= 56 && i < 61) d = -d * 0.8;
+    if (trend === 'side') d = -p * 0.16;
+    var o = p, cl = o + d + (r() - 0.5) * v * 1.5;
+    out.push({ o: o, h: Math.max(o, cl) + r() * v * 0.8, l: Math.min(o, cl) - r() * v * 0.8, c: cl }); p = cl;
+  }
+  return out.slice(30);
+}
+function paths(trend) {
+  var cs = series(trend), n = cs.length, cl = cs.map(function (k) { return k.c; }), f = ema(cl, 8), s = ema(cl, 21);
+  var lo = 1e9, hi = -1e9; cs.forEach(function (c) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); });
+  var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  var Y = function (p) { return 160 - (p - lo) / (hi - lo) * 150; }, slot = 392 / n, X = function (j) { return 4 + (j + 0.5) * slot; }, bw = slot * 0.6;
+  var wu = '', wd = '', bu = '', bd = '', j, q;
+  cs.forEach(function (c, j) {
+    var x = X(j), top = Y(Math.max(c.o, c.c)), ht = Math.max(1, Math.abs(Y(c.o) - Y(c.c)));
+    var w = 'M' + x.toFixed(2) + ' ' + Y(c.h).toFixed(2) + 'V' + Y(c.l).toFixed(2);
+    var b = 'M' + (x - bw / 2).toFixed(2) + ' ' + top.toFixed(2) + 'h' + bw.toFixed(2) + 'v' + ht.toFixed(2) + 'h' + (-bw).toFixed(2) + 'Z';
+    if (c.c >= c.o) { wu += w; bu += b; } else { wd += w; bd += b; }
+  });
+  var up = '', dn = '', rs = 4;
+  for (j = 4; j <= n; j++) {
+    var sg = j < n ? f[j] >= s[j] : null, pv = f[rs] >= s[rs];
+    if (j === n || sg !== pv) {
+      var e = Math.min(j, n - 1), poly = '';
+      for (q = rs; q <= e; q++) poly += (q === rs ? 'M' : 'L') + X(q).toFixed(2) + ' ' + Y(f[q]).toFixed(2);
+      for (q = e; q >= rs; q--) poly += 'L' + X(q).toFixed(2) + ' ' + Y(s[q]).toFixed(2);
+      poly += 'Z'; if (pv) up += poly; else dn += poly; rs = j;
+    }
+  }
+  var range = '';
+  if (trend === 'side') {
+    var rh = -1e9, rl = 1e9; cs.slice(-30).forEach(function (c) { rh = Math.max(rh, c.h); rl = Math.min(rl, c.l); });
+    range = 'M4 ' + Y(rh).toFixed(2) + 'H396M4 ' + Y(rl).toFixed(2) + 'H396';
+  }
+  return { wickUp: wu, wickDn: wd, bodyUp: bu, bodyDn: bd, upCloud: up, dnCloud: dn, range: range };
+}
+class Component extends DCLogic {
+  renderVals() {
+    var defs = [
+      { t: 'up', verb: 'trending', word: 'UP', color: '#2EE6A6', rot: 0, soft: 'rgba(46,230,166,.10)', line: 'rgba(46,230,166,.3)', glow: 'rgba(46,230,166,.22)', sentence: 'Price is above the green cloud. Buyers are in control, and the trend path points higher.', plan: 'Plan levels shown: take profit above, stop loss below, plus the Trade gold button.' },
+      { t: 'down', verb: 'trending', word: 'DOWN', color: '#FF5C6C', rot: 180, soft: 'rgba(255,92,108,.10)', line: 'rgba(255,92,108,.3)', glow: 'rgba(255,92,108,.22)', sentence: 'Price is below the red cloud. Sellers are in control, and the trend path points lower.', plan: 'Plan levels flip: take profit below, stop loss above. Same button, same risk line.' },
+      { t: 'side', verb: 'moving', word: 'SIDEWAYS', color: '#F5B944', rot: 90, soft: 'rgba(245,185,68,.10)', line: 'rgba(245,185,68,.3)', glow: 'rgba(245,185,68,.2)', sentence: 'Price is stuck inside the cloud. No clear direction, so the chart shows the range edges to watch.', plan: 'No plan and no Trade button. Killzone says “wait for a break” until a trend starts.' }
+    ];
+    return { cards: defs.map(function (d, i) { return Object.assign({}, d, paths(d.t), { delay: (0.1 + i * 0.12) + 's', aria: 'Gold ' + d.word.toLowerCase() + ' trend example' }); }) };
+  }
+}
+</script>
+</body>
+</html>
