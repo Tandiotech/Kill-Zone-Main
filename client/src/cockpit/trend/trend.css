@@ -1,0 +1,258 @@
+/* RYSE gold trend chart. Values copied from the approved design
+   (docs/superpowers/specs/2026-12-02-ryse-trend-chart/*.dc.html). Every class is
+   prefixed rtc- because the cockpit's kit.css already owns .seg/.chip/.pill. */
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+html.rtc-page, html.rtc-page body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; background: #07090D }
+
+.rtc { --up: #2EE6A6; --dn: #FF5C6C; --gold: #F5B944; --piv: #6E9BFF; --ink: #F3F5F8; --mut: #A4ABB6; --dim: #7C8594;
+  --card: #0D1117; --line: #1C222C; --mono: 'Geist Mono', ui-monospace, monospace; --sora: Sora, system-ui, sans-serif;
+  min-height: 100vh; background: #07090D; color: var(--ink); font: 400 14px/1.4 Manrope, system-ui, sans-serif; padding: 28px 20px 40px }
+.rtc *, .rtc *::before, .rtc *::after { box-sizing: border-box }
+.rtc button { font: inherit; color: inherit }
+.rtc-wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px }
+
+/* ── motion ─────────────────────────────────────────────────────────────── */
+@keyframes rtc-rise { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+@keyframes rtc-sweepA { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes rtc-sweepB { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes rtc-drawA { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes rtc-drawB { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes rtc-fadeA { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes rtc-fadeB { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes rtc-pulseUp { 0% { box-shadow: 0 0 0 0 rgba(46,230,166,.6) } 100% { box-shadow: 0 0 0 16px rgba(46,230,166,0) } }
+@keyframes rtc-pulseDn { 0% { box-shadow: 0 0 0 0 rgba(255,92,108,.6) } 100% { box-shadow: 0 0 0 16px rgba(255,92,108,0) } }
+@keyframes rtc-pulseSd { 0% { box-shadow: 0 0 0 0 rgba(245,185,68,.6) } 100% { box-shadow: 0 0 0 16px rgba(245,185,68,0) } }
+@keyframes rtc-bobUp { 0%,100% { transform: translateY(2px) } 50% { transform: translateY(-5px) } }
+@keyframes rtc-bobDn { 0%,100% { transform: translateY(-2px) rotate(180deg) } 50% { transform: translateY(5px) rotate(180deg) } }
+@keyframes rtc-sway { 0%,100% { transform: rotate(90deg) translateY(0) } 50% { transform: rotate(90deg) translateY(-4px) } }
+@keyframes rtc-flashUpA { from { background: rgba(46,230,166,.28) } to { background: rgba(46,230,166,0) } }
+@keyframes rtc-flashUpB { from { background: rgba(46,230,166,.28) } to { background: rgba(46,230,166,0) } }
+@keyframes rtc-flashDnA { from { background: rgba(255,92,108,.28) } to { background: rgba(255,92,108,0) } }
+@keyframes rtc-flashDnB { from { background: rgba(255,92,108,.28) } to { background: rgba(255,92,108,0) } }
+.rtc-in { animation: rtc-rise .8s cubic-bezier(.2,.8,.2,1) both }
+.rtc-sweep-a .rtc-candles { animation: rtc-sweepA 1.15s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-b .rtc-candles { animation: rtc-sweepB 1.15s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-a .rtc-cloud { animation: rtc-sweepA 1.35s .3s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-b .rtc-cloud { animation: rtc-sweepB 1.35s .3s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-a .rtc-draw { stroke-dasharray: 1; animation: rtc-drawA 1.5s .45s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-b .rtc-draw { stroke-dasharray: 1; animation: rtc-drawB 1.5s .45s cubic-bezier(.65,0,.35,1) both }
+.rtc-sweep-a .rtc-lv { animation: rtc-fadeA .6s 1.05s both }
+.rtc-sweep-b .rtc-lv { animation: rtc-fadeB .6s 1.05s both }
+.rtc-sweep-a .rtc-lv2 { animation: rtc-fadeA .7s 1.4s both }
+.rtc-sweep-b .rtc-lv2 { animation: rtc-fadeB .7s 1.4s both }
+.rtc-layer { transition: opacity .45s ease }
+.rtc-layer.off { opacity: 0; pointer-events: none }
+.rtc-dot-up { animation: rtc-pulseUp 1.6s ease-out infinite }
+.rtc-dot-down { animation: rtc-pulseDn 1.6s ease-out infinite }
+.rtc-dot-side { animation: rtc-pulseSd 1.6s ease-out infinite }
+.rtc-arrow-up { animation: rtc-bobUp 2.4s ease-in-out infinite }
+.rtc-arrow-down { animation: rtc-bobDn 2.4s ease-in-out infinite }
+.rtc-arrow-side { animation: rtc-sway 2.4s ease-in-out infinite }
+.rtc-flash-upa { animation: rtc-flashUpA 1.2s ease-out }
+.rtc-flash-upb { animation: rtc-flashUpB 1.2s ease-out }
+.rtc-flash-dna { animation: rtc-flashDnA 1.2s ease-out }
+.rtc-flash-dnb { animation: rtc-flashDnB 1.2s ease-out }
+.rtc-meter-fill { transition: width 1.2s cubic-bezier(.2,.8,.2,1) }
+@media (prefers-reduced-motion: reduce) {
+  .rtc *, .rtc *::before { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important }
+}
+
+/* ── shared pieces ──────────────────────────────────────────────────────── */
+.rtc-card { position: relative; border-radius: 20px; border: 1px solid var(--line); background: var(--card) }
+.rtc-mono { font-family: var(--mono) }
+.rtc-eyebrow { font: 700 12px/1 var(--mono); letter-spacing: 2.2px; color: var(--mut) }
+.rtc-h2 { margin: 0; font: 700 18px/1.2 var(--sora); letter-spacing: 0; color: var(--ink) }
+.rtc-glow { position: absolute; border-radius: 50%; pointer-events: none }
+
+/* header */
+.rtc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px }
+.rtc-brand { font: 800 20px/1 var(--sora); letter-spacing: 3px }
+.rtc-brand b { color: var(--gold); font-weight: 800 }
+.rtc-divider { width: 1px; height: 22px; background: #232A35 }
+.rtc-sub { font: 600 14px/1.2 Manrope, sans-serif; color: var(--mut) }
+.rtc-kzchip { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #1F2631; background: var(--card); color: var(--mut); font: 600 12.5px/1 Manrope, sans-serif }
+.rtc-kzchip i { width: 7px; height: 7px; border-radius: 50%; background: #3A4352 }
+.rtc-kzchip.live { border-color: rgba(245,185,68,.5); background: rgba(245,185,68,.12); color: #F7CB72 }
+.rtc-kzchip.live i { background: var(--gold) }
+
+/* hero */
+.rtc-hero { flex: 2 1 560px; min-width: 0; overflow: hidden; padding: 28px 30px; display: flex; flex-direction: column; gap: 20px }
+.rtc-hero .rtc-glow { right: -80px; top: -120px; width: 360px; height: 360px; filter: blur(40px); opacity: .55 }
+.rtc-verdict { display: flex; align-items: center; gap: 22px; flex-wrap: wrap }
+.rtc-icon { width: 84px; height: 84px; flex: none; border-radius: 24px; display: grid; place-items: center; border: 1px solid }
+.rtc-h1 { margin: 0; font: 800 54px/1.02 var(--sora); letter-spacing: -1.5px; color: var(--ink) }
+.rtc-lead { margin: 0; max-width: 640px; font: 500 17px/1.55 Manrope, sans-serif; color: #C9CFD8 }
+.rtc-meters { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end }
+.rtc-meter { flex: 1 1 240px; min-width: 220px; display: flex; flex-direction: column; gap: 10px }
+.rtc-meter-row { display: flex; justify-content: space-between; font: 600 13px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-meter-row span:last-child { color: var(--ink); font-family: var(--mono) }
+.rtc-bar { height: 10px; border-radius: 99px; background: #1A2029; overflow: hidden }
+.rtc-bar > div { height: 100%; border-radius: 99px }
+.rtc-agree-label { font: 600 13px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-agree { display: flex; gap: 8px }
+.rtc-agree span { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 8px; background: #121820; border: 1px solid #1F2631; font: 600 12px/1 var(--mono); color: #E8EDF4 }
+.rtc-agree i { width: 8px; height: 8px; border-radius: 50% }
+
+/* price card */
+.rtc-price { flex: 1 1 300px; min-width: 0; padding: 24px 26px; display: flex; flex-direction: column; gap: 16px }
+.rtc-price-top { display: flex; align-items: center; justify-content: space-between }
+.rtc-price-top .rtc-eyebrow { letter-spacing: 2px }
+.rtc-live { display: flex; align-items: center; gap: 7px; font: 700 11px/1 var(--mono); color: var(--up); letter-spacing: 1.5px }
+.rtc-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--up) }
+.rtc-live.closed { color: var(--gold) } .rtc-live.closed i { background: var(--gold); animation: none }
+.rtc-live.off { color: var(--mut) } .rtc-live.off i { background: var(--mut); animation: none }
+.rtc-pricebox { margin: 0 -10px; padding: 4px 10px; border-radius: 12px }
+.rtc-bigprice { font: 700 46px/1.05 var(--mono); letter-spacing: -1px }
+.rtc-chg { margin-top: 8px; display: flex; gap: 10px; align-items: center; font: 700 14px/1 var(--mono) }
+.rtc-chg span { font: 500 13px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-nxbox { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #11161E; border: 1px solid var(--line) }
+.rtc-nx { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 13.5px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-nx > span:first-child { display: flex; align-items: center; gap: 8px }
+.rtc-nx > span:last-child { font-family: var(--mono); color: var(--ink) }
+.rtc-kzline { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.rtc-kzline b { font: 700 15px/1.2 var(--sora) }
+.rtc-kzline span { font: 700 13px/1 var(--mono); color: var(--gold) }
+.rtc-kzbar { height: 6px; border-radius: 99px; background: #1A2029; overflow: hidden }
+.rtc-kzbar div { height: 100%; background: var(--gold) }
+.rtc-note { font: 500 13px/1.5 Manrope, sans-serif; color: var(--mut) }
+
+/* chart card */
+.rtc-chartcard { border-radius: 20px; border: 1px solid var(--line); background: #0B0E13; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px }
+.rtc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+.rtc-toolbar-l { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.rtc-toolbar-l > b { font: 700 16px/1 var(--sora); padding-left: 4px }
+.rtc-segs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0E1218; border: 1px solid var(--line) }
+.rtc-seg { height: 36px; min-width: 54px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--mut) !important; font: 700 13px/1 var(--mono) !important; cursor: pointer; transition: all .2s ease }
+.rtc-seg:hover { color: var(--ink) !important }
+.rtc-seg.on { background: var(--gold); color: #1A1204 !important; box-shadow: 0 6px 22px rgba(245,185,68,.28) }
+.rtc-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.rtc-chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid #232A35; background: #0E1218; color: var(--mut) !important; font: 600 13px/1 Manrope, system-ui, sans-serif !important; cursor: pointer; transition: all .2s ease; white-space: nowrap }
+.rtc-chip:hover { border-color: #3A4352; color: #E8EDF4 !important }
+.rtc-chip.on { background: #141A23; border-color: #3A4352; color: var(--ink) !important }
+.rtc-chip i { width: 14px; height: 8px; border-radius: 3px; opacity: .4; transition: opacity .2s }
+.rtc-chip.on i { opacity: 1 }
+.rtc-chart { position: relative; height: 470px; border-radius: 14px; background: #090C11; overflow: hidden }
+.rtc-chart svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.rtc-abs { position: absolute }
+.rtc-kzlabel { top: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; background: rgba(245,185,68,.12); font: 700 10px/1 var(--mono); letter-spacing: 1.2px; color: #F7CB72; white-space: nowrap }
+.rtc-kzlabel i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold) }
+.rtc-gridlabel { right: 8px; transform: translateY(-50%); font: 500 11px/1 var(--mono); color: #5F6978 }
+.rtc-timelabel { bottom: 8px; transform: translateX(-50%); font: 500 11px/1 var(--mono); color: var(--dim); white-space: nowrap }
+.rtc-zonetag { left: 1.4%; transform: translateY(-50%); display: flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(245,185,68,.14); color: #F7CB72; font: 700 11px/1 Manrope, sans-serif; white-space: nowrap }
+.rtc-pin { transform: translate(-50%, 0); padding: 5px 8px; border-radius: 7px; color: #07090D; font: 800 10.5px/1 Manrope, sans-serif; white-space: nowrap; pointer-events: none }
+.rtc-pin.down { transform: translate(-50%, -100%) }
+.rtc-projlabel { transform: translate(-50%, -150%); font: 700 11px/1.2 Manrope, sans-serif; white-space: nowrap; text-align: center }
+.rtc-hoverzone { left: 0; top: 0; bottom: 0; cursor: crosshair }
+.rtc-vline { top: 0; bottom: 0; width: 1px; background: rgba(164,171,182,.35); pointer-events: none }
+.rtc-hline { left: 0; height: 1px; background: rgba(164,171,182,.25); pointer-events: none }
+.rtc-tip { top: 14px; width: 290px; padding: 12px 14px; border-radius: 12px; background: rgba(13,17,23,.94); border: 1px solid #2A3240; box-shadow: 0 18px 40px rgba(0,0,0,.5); pointer-events: none; display: flex; flex-direction: column; gap: 8px }
+.rtc-tip-t { font: 700 12px/1 var(--mono); color: var(--mut) }
+.rtc-tip-c { font: 700 20px/1 var(--mono) }
+.rtc-tip-o { font: 500 11.5px/1.5 var(--mono); color: var(--mut) }
+.rtc-tip-v { display: flex; align-items: center; gap: 7px; font: 700 12.5px/1.35 Manrope, sans-serif }
+.rtc-tip-v i { width: 8px; height: 8px; border-radius: 50% }
+.rtc-livedot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; pointer-events: none }
+.rtc-pill { position: absolute; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; border: 0; font: 600 11.5px/1 var(--mono) !important; cursor: pointer; white-space: nowrap; transition: transform .2s ease, filter .2s }
+.rtc-pill:hover { filter: brightness(1.15); transform: translateY(-50%) scale(1.04) }
+.rtc-pill.sel { outline: 2px solid var(--ink); outline-offset: 1px }
+.rtc-empty { position: absolute; inset: 0; display: grid; place-items: center; font: 600 14px/1.4 Manrope, sans-serif; color: var(--mut); text-align: center; padding: 20px }
+.rtc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 2px 4px; font: 500 13px/1.3 Manrope, sans-serif; color: var(--mut) }
+.rtc-legend b { font: 700 12px/1 var(--mono); letter-spacing: 1.6px; color: var(--gold) }
+.rtc-legend > span { display: flex; align-items: center; gap: 8px }
+.rtc-legend > span i { width: 18px; height: 10px; border-radius: 3px }
+.rtc-legend .hint { color: var(--dim) }
+
+/* lower cards */
+.rtc-row { display: flex; flex-wrap: wrap; gap: 18px }
+.rtc-ladder { flex: 1 1 420px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px }
+.rtc-ladder-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px }
+.rtc-ladder-head span { font: 500 13px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-rows { display: flex; flex-direction: column; gap: 2px }
+.rtc-lrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #E8EDF4 !important; cursor: pointer; text-align: left; font: 500 14px/1.2 Manrope, system-ui, sans-serif !important; transition: background .2s, border-color .2s }
+.rtc-lrow:hover { background: #121821 }
+.rtc-lrow.on { background: #141B26; border-color: #2B3443 }
+.rtc-lrow.now { font-weight: 800 !important }
+.rtc-lrow > i { width: 10px; height: 10px; flex: none; border-radius: 3px }
+.rtc-lrow .nm { flex: 1 1 auto; min-width: 0 }
+.rtc-lrow .nm small { margin-left: 6px; font: 500 12.5px/1 Manrope, sans-serif; color: var(--dim) }
+.rtc-lrow .pr { font: 600 13.5px/1 var(--mono); color: #E8EDF4 }
+.rtc-lrow .ds { width: 70px; text-align: right; font: 600 12.5px/1 var(--mono) }
+.rtc-side { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px }
+.rtc-explain { padding: 22px 24px; display: flex; flex-direction: column; gap: 10px }
+.rtc-explain-h { display: flex; align-items: center; gap: 10px }
+.rtc-explain-h i { width: 10px; height: 10px; border-radius: 3px }
+.rtc-explain p { margin: 0; font: 500 15px/1.6 Manrope, sans-serif; color: #C9CFD8 }
+.rtc-plan { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px }
+.rtc-plan-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+.rtc-plan-head span { font: 600 12px/1 var(--mono); color: var(--mut) }
+.rtc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.rtc-tile { padding: 14px; border-radius: 12px; background: #121820; border: 1px solid #1F2631 }
+.rtc-tile.tp { background: rgba(46,230,166,.08); border-color: rgba(46,230,166,.25) }
+.rtc-tile.sl { background: rgba(255,92,108,.08); border-color: rgba(255,92,108,.25) }
+.rtc-tile .k { font: 600 12px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc-tile .v { margin-top: 8px; font: 700 18px/1 var(--mono) }
+.rtc-tile.tp .v { color: var(--up) } .rtc-tile.sl .v { color: #FF8A95 }
+.rtc-tile .d { margin-top: 6px; font: 600 12px/1 var(--mono); color: var(--mut) }
+.rtc-tile .d.txt { font-family: Manrope, sans-serif }
+.rtc-cta { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 12px; background: var(--gold); color: #1A1204 !important; font: 800 15px/1 var(--sora); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; box-shadow: 0 10px 30px rgba(245,185,68,.25) }
+.rtc-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(245,185,68,.35) }
+.rtc-wait { padding: 16px; border-radius: 12px; background: rgba(245,185,68,.08); border: 1px solid rgba(245,185,68,.28); font: 500 15px/1.6 Manrope, sans-serif; color: #E9DDC3 }
+.rtc-foot { padding: 6px 4px; font: 500 12.5px/1.6 Manrope, sans-serif; color: var(--dim) }
+
+/* ── phone (Mobile.dc.html), set by the view when it is ≤ 640 px wide ───── */
+.rtc.phone { padding: 20px 16px 32px }
+.rtc.phone .rtc-wrap { gap: 14px }
+.rtc.phone .rtc-brand { font-size: 17px }
+.rtc.phone .rtc-kzpill { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(245,185,68,.45); background: rgba(245,185,68,.1); color: #F7CB72; font: 700 11.5px/1 Manrope, sans-serif }
+.rtc.phone .rtc-hero { border-radius: 18px; padding: 20px; gap: 14px }
+.rtc.phone .rtc-hero .rtc-glow { right: -90px; top: -110px; width: 260px; height: 260px; filter: blur(36px); opacity: .6 }
+.rtc.phone .rtc-hero-top { display: flex; align-items: center; justify-content: space-between }
+.rtc.phone .rtc-hero-top .rtc-eyebrow { font-size: 11px; letter-spacing: 2px }
+.rtc.phone .rtc-hero-top .rtc-smallprice { padding: 3px 6px; border-radius: 6px; font: 700 15px/1 var(--mono) }
+.rtc.phone .rtc-verdict { gap: 14px; flex-wrap: nowrap }
+.rtc.phone .rtc-icon { width: 60px; height: 60px; border-radius: 18px }
+.rtc.phone .rtc-h1 { font-size: 34px; line-height: 1.04; letter-spacing: -1px }
+.rtc.phone .rtc-lead { font-size: 15px }
+.rtc.phone .rtc-meter { gap: 8px; min-width: 0 }
+.rtc.phone .rtc-meter-row { font-size: 12.5px }
+.rtc.phone .rtc-bar { height: 9px }
+.rtc.phone .rtc-agree { gap: 6px; flex-wrap: wrap }
+.rtc.phone .rtc-agree span { height: 28px; padding: 0 9px; gap: 6px; font-size: 11.5px }
+.rtc.phone .rtc-agree i { width: 7px; height: 7px }
+.rtc.phone .rtc-chartcard { border-radius: 18px; padding: 12px; gap: 12px }
+.rtc.phone .rtc-segs .rtc-seg { flex: 1 1 0; height: 38px; min-width: 0 }
+.rtc.phone .rtc-chart { height: 320px; border-radius: 12px }
+.rtc.phone .rtc-chips { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px }
+.rtc.phone .rtc-chip { flex: none; height: 36px; padding: 0 12px; gap: 7px; font-size: 12.5px !important }
+.rtc.phone .rtc-chip i { width: 12px; height: 7px }
+.rtc.phone .rtc-caption { font: 500 12.5px/1.5 Manrope, sans-serif; color: var(--mut); padding: 0 2px }
+.rtc.phone .rtc-timelabel { bottom: 6px; font-size: 9.5px }
+.rtc.phone .rtc-pin { padding: 4px 6px; border-radius: 6px; font-size: 9.5px }
+.rtc.phone .rtc-projlabel { font-size: 9.5px }
+.rtc.phone .rtc-livedot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px }
+.rtc.phone .rtc-pill { height: 20px; padding: 0 6px; gap: 4px; border-radius: 5px; font-size: 10px !important }
+.rtc.phone .rtc-card { border-radius: 18px }
+.rtc.phone .rtc-explain { padding: 16px 18px; gap: 8px }
+.rtc.phone .rtc-explain .rtc-h2, .rtc.phone .rtc-ladder .rtc-h2, .rtc.phone .rtc-plan .rtc-h2 { font-size: 16px }
+.rtc.phone .rtc-explain p { font-size: 14px }
+.rtc.phone .rtc-ladder { padding: 14px; gap: 4px }
+.rtc.phone .rtc-ladder .rtc-h2 { margin: 4px 6px 6px }
+.rtc.phone .rtc-lrow { min-height: 44px; padding: 8px 10px; gap: 10px }
+.rtc.phone .rtc-lrow .ds { width: 62px; font-size: 12px }
+.rtc.phone .rtc-lrow .pr { font-size: 13px }
+.rtc.phone .rtc-lrow .nm small { margin-left: 4px; font-size: 12px }
+.rtc.phone .rtc-plan { padding: 18px; gap: 14px }
+.rtc.phone .rtc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.rtc.phone .rtc-tile { padding: 12px }
+.rtc.phone .rtc-tile .v { margin-top: 7px; font-size: 17px }
+.rtc.phone .rtc-rr { font: 600 13px/1 Manrope, sans-serif; color: var(--mut) }
+.rtc.phone .rtc-rr span { color: var(--ink); font-family: var(--mono) }
+.rtc.phone .rtc-wait { padding: 14px; font-size: 14px }
+.rtc.phone .rtc-foot { padding: 0 4px; font-size: 12px }
