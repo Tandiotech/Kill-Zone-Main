@@ -20,6 +20,8 @@ const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
 const DAY = 24 * 3600;
 const CANDLE_TTL_MS = 60_000;
 const SPOT_TTL_MS = 10_000;
+/** a hung upstream must not block the endpoint for minutes */
+const FETCH_TIMEOUT_MS = 8_000;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -70,7 +72,7 @@ export function shiftCandles(c: Ohlc[], by: number): Ohlc[] {
 async function fetchYahoo(interval: "15m" | "1h", days: number): Promise<Ohlc[]> {
   const now = Math.floor(Date.now() / 1000);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?period1=${now - days * DAY}&period2=${now}&interval=${interval}`;
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Yahoo ${interval} ${res.status}`);
   const candles = dropLiveTick(parseYahooChart(await res.json()), interval === "15m" ? 900 : 3600);
   if (!candles.length) throw new Error(`Yahoo ${interval}: no candles`);
@@ -117,15 +119,17 @@ let spotCache: { at: number; data: { price: number; at: string; source: string }
 export async function getGoldSpot(): Promise<{ price: number; at: string; source: string }> {
   if (spotCache && Date.now() - spotCache.at < SPOT_TTL_MS) return spotCache.data;
   try {
-    const res = await fetch("https://api.gold-api.com/price/XAU", { headers: { "User-Agent": UA } });
+    const res = await fetch("https://api.gold-api.com/price/XAU", { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     const json = (await res.json()) as { price?: unknown };
     if (!res.ok || !isNum(json.price) || json.price <= 0) throw new Error("gold-api.com: no price");
     spotCache = { at: Date.now(), data: { price: json.price, at: new Date().toISOString(), source: "gold-api.com" } };
     return spotCache.data;
   } catch (err) {
     if (spotCache) return spotCache.data;
-    const cached = getCachedLiveScore()?.basisData?.spot;
-    if (isNum(cached) && cached > 0) return { price: cached, at: new Date().toISOString(), source: "cockpit cache" };
+    // The cockpit's cached spot, stamped with when the cockpit fetched it (so the client can tell it is old).
+    const live = getCachedLiveScore();
+    const cached = live?.basisData?.spot;
+    if (isNum(cached) && cached > 0) return { price: cached, at: live?.lastFetched ?? new Date(0).toISOString(), source: "cockpit cache" };
     throw err;
   }
 }

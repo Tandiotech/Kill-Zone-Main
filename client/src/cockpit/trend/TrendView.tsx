@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { KILLZONES, killzoneAt, type SignalPayload } from '../lib/model'
 import { buildChart, DESKTOP, PHONE, placePills, timeLabel, VH, type Tf } from './geometry'
 import {
-  dailyPivots, lastCross, marketClosed, nextLevels, strength, verdictOf, volatility, zones,
+  dailyPivots, isSpotFresh, lastCross, marketClosed, nextLevels, planFor, strength, verdictOf, volatility, zones,
   type Candle, type Verdict,
 } from './math'
 import { COLORS, fmt, pct } from './theme'
@@ -41,7 +41,7 @@ function Arrow({ size, verdict }: { size: number; verdict: Verdict }) {
 }
 
 export function TrendView({ signal, online }: { signal: SignalPayload; online: boolean; lastOk: number }) {
-  const { candles, spot, spotOk } = useTrendData()
+  const { candles, failed, spot, spotOk } = useTrendData()
   const root = useRef<HTMLDivElement>(null)
   const [phone, setPhone] = useState(false)
   const [tf, setTf] = useState<Tf>('1h')
@@ -82,15 +82,14 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     const vol = volatility(series)
     const zone = zones(series, price)
     const pivots = candles['1h'] ? dailyPivots(candles['1h'], now) : null
-    const kp = signal.keyLevels
-    const planDir: Verdict = kp.tp > price ? 'up' : 'down'
-    const plan = verdict !== 'side' && verdict === planDir ? { tp: kp.tp, sl: kp.sl } : null
+    const pf = planFor({ bias: signal.bias, gold: signal.gold, tp: signal.keyLevels.tp, sl: signal.keyLevels.sl }, verdict, price)
+    const plan = pf.plan
     const geom = buildChart({
       candles: series, price, tf, pivots, zone, plan, verdict,
       layout: phone ? PHONE : DESKTOP, killzones: KILLZONES, maxPins: phone ? 1 : 3,
       skipPivots: phone ? ['R2', 'S2'] : [],
     })
-    return { price, series, enough, verdict, vol, zone, pivots, plan, planDir, geom, str: strength(series, verdict) }
+    return { price, series, enough, verdict, vol, zone, pivots, plan, pf, geom, str: strength(series, verdict) }
   }, [candles, tf, spot, phone, now, signal])
 
   const closed = marketClosed(new Date(now))
@@ -100,15 +99,32 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
   const pickTf = (t: Tf) => { if (t !== tf) { setTf(t); setGen(g => g + 1) } }
   const toggle = (k: LayerKey) => setLayers(l => ({ ...l, [k]: !l[k] }))
 
+  const tfButtons = (['15m', '1h', '4h'] as Tf[]).map(t => (
+    <button type="button" key={t} className={'rtc-seg' + (t === tf ? ' on' : '')} aria-pressed={t === tf} onClick={() => pickTf(t)}>{TF_LABEL[t]}</button>
+  ))
+
+  /* No candles for this timeframe yet: keep the page frame and the timeframe buttons so the
+     member can switch, and say plainly whether it is still loading or unavailable. */
   if (!v) {
     return (
       <div ref={root} className={'rtc' + (phone ? ' phone' : '')}>
-        <div className="rtc-wrap"><div className="rtc-chart" style={{ height: 320 }}><div className="rtc-empty">Loading live gold candles…</div></div></div>
+        <div className="rtc-wrap">
+          <header className="rtc-head"><div className="rtc-brand"><b>KILL</b>ZONE</div></header>
+          <section className="rtc-chartcard">
+            <div className="rtc-toolbar"><div className="rtc-toolbar-l">{!phone && <b>Gold chart</b>}
+              <div className="rtc-segs" role="group" aria-label="Timeframe">{tfButtons}</div></div></div>
+            <div className="rtc-chart" style={{ height: phone ? 320 : 470 }}>
+              <div className="rtc-empty">{failed[tf]
+                ? `The ${TF_LABEL[tf]} gold candles are not available right now. Try another timeframe, or wait a minute.`
+                : 'Loading live gold candles…'}</div>
+            </div>
+          </section>
+        </div>
       </div>
     )
   }
 
-  const { price, series, enough, verdict, zone, pivots, plan, planDir, geom } = v
+  const { price, series, enough, verdict, zone, pivots, plan, pf, geom } = v
   const col = VCOL[verdict]
   const since = timeLabel(series[lastCross(series)]?.time ?? series[0].time, tf === '4h' ? '1h' : tf)
 
@@ -195,10 +211,12 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
   }
   const ex = (items.some(i => i.key === explain) && EX[explain]) || EX.NOW
 
-  const waitText = verdict === 'side'
-    ? (phone ? 'No plan while gold moves sideways. Plan levels come back when price breaks out of the cloud.'
-             : 'No plan while gold moves sideways. Killzone shows plan levels again when price breaks out of the cloud.')
-    : `Killzone’s plan points ${planDir === 'up' ? 'up' : 'down'}, but the ${TF_LABEL[tf]} trend is ${verdict === 'up' ? 'up' : 'down'}. Wait until they agree.`
+  const waitText =
+    pf.reason === 'neutral' ? 'Killzone’s signal is neutral right now, so there is no plan. Wait for a clear signal.'
+    : pf.reason === 'side' ? (phone ? 'No plan while gold moves sideways. Plan levels come back when price breaks out of the cloud.'
+                                    : 'No plan while gold moves sideways. Killzone shows plan levels again when price breaks out of the cloud.')
+    : pf.reason === 'disagree' ? `Killzone’s signal points ${pf.dir === 'up' ? 'up' : 'down'}, but the ${TF_LABEL[tf]} trend is ${verdict === 'up' ? 'up' : 'down'}. Wait until they agree.`
+    : 'Gold has already moved past Killzone’s plan levels. Wait for the next signal.'
   const rr = plan ? (Math.abs(plan.tp - price) / Math.abs(plan.sl - price)).toFixed(1) + ' : 1' : ''
 
   const dayAgoT = Math.floor(now / 1000) - 86_400
@@ -206,7 +224,7 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
   const dayAgo = [...h1].reverse().find(c => c.time <= dayAgoT)?.c
   const chg = dayAgo ? ((price - dayAgo) / dayAgo) * 100 : null
 
-  const liveState = closed ? 'closed' : online && spotOk ? 'live' : 'off'
+  const liveState = closed ? 'closed' : online && spotOk && spot && isSpotFresh(spot.at, now) ? 'live' : 'off'
   const liveText = liveState === 'closed' ? 'MARKET CLOSED' : liveState === 'live' ? 'LIVE' : 'RECONNECTING'
   const flashCls = flash.n ? 'rtc-flash-' + flash.dir + (flash.n % 2 ? 'a' : 'b') : ''
   const sweep = gen % 2 ? 'rtc-sweep-b' : 'rtc-sweep-a'
@@ -215,9 +233,6 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     <TrendChart geom={geom} candles={series} tf={tf} verdict={verdict} layers={layers} pills={pills}
                 selected={explain} onPick={setExplain} sweep={sweep} phone={phone} />
   )
-  const tfButtons = (['15m', '1h', '4h'] as Tf[]).map(t => (
-    <button type="button" key={t} className={'rtc-seg' + (t === tf ? ' on' : '')} aria-pressed={t === tf} onClick={() => pickTf(t)}>{TF_LABEL[t]}</button>
-  ))
   const chipFor = (k: LayerKey) => {
     const l = LAYERS.find(x => x.key === k)!
     const sw = k === 'cloud' || k === 'plan' ? SPLIT : k === 'piv' ? COLORS.piv : k === 'sr' ? COLORS.gold : col

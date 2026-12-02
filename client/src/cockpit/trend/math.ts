@@ -71,13 +71,22 @@ export function strength(c: Candle[], verdict: Verdict): number {
   return verdict === 'side' ? Math.min(s, 24) : s
 }
 
-/** Classic floor pivots from the last completed UTC day before the day containing `nowMs`. */
+/** A trading day needs at least this many hourly candles to set pivots (Sunday's reopening hour doesn't). */
+const MIN_DAY_CANDLES = 6
+
+/** Classic floor pivots from the last completed UTC trading day before the day containing `nowMs`. */
 export function dailyPivots(c1h: Candle[], nowMs: number): Pivots | null {
   const today = Math.floor(nowMs / 1000 / DAY) * DAY
-  const before = c1h.filter(k => k.time < today)
-  if (!before.length) return null
-  const day = Math.floor(before[before.length - 1].time / DAY) * DAY
-  const d = before.filter(k => k.time >= day)
+  let before = c1h.filter(k => k.time < today)
+  let d: Candle[] = []
+  while (before.length) {
+    const day = Math.floor(before[before.length - 1].time / DAY) * DAY
+    d = before.filter(k => k.time >= day)
+    if (d.length >= MIN_DAY_CANDLES) break
+    before = before.filter(k => k.time < day)
+    d = []
+  }
+  if (!d.length) return null
   const H = Math.max(...d.map(k => k.h)), L = Math.min(...d.map(k => k.l)), C = d[d.length - 1].c
   const P = (H + L + C) / 3
   return { P, R1: 2 * P - L, S1: 2 * P - H, R2: P + (H - L), S2: P - (H - L), H, L, C, dayStart: today }
@@ -137,6 +146,36 @@ export function killzoneRuns(
     else if (z) runs.push({ a: j, b: j, name: z.name })
   })
   return runs
+}
+
+export type PlanReason = 'ok' | 'side' | 'neutral' | 'disagree' | 'stale'
+
+/**
+ * Killzone's signal always publishes long levels (TP above, SL below its price). The plan
+ * follows Killzone's bias: BULLISH uses them as they are, BEARISH mirrors the same distances
+ * (TP below, SL above), NEUTRAL has no plan. It shows only when the chart trend agrees and the
+ * price still sits between SL and TP.
+ */
+export function planFor(
+  signal: { bias: string; gold: number; tp: number; sl: number },
+  verdict: Verdict,
+  price: number,
+): { plan: { tp: number; sl: number } | null; reason: PlanReason; dir: Verdict } {
+  const bias = signal.bias.toUpperCase()
+  if (bias !== 'BULLISH' && bias !== 'BEARISH') return { plan: null, reason: 'neutral', dir: 'side' }
+  const dir: Verdict = bias === 'BULLISH' ? 'up' : 'down'
+  if (verdict === 'side') return { plan: null, reason: 'side', dir }
+  if (verdict !== dir) return { plan: null, reason: 'disagree', dir }
+  const plan = dir === 'up'
+    ? { tp: signal.tp, sl: signal.sl }
+    : { tp: signal.gold - (signal.tp - signal.gold), sl: signal.gold + (signal.gold - signal.sl) }
+  const between = dir === 'up' ? plan.sl < price && price < plan.tp : plan.tp < price && price < plan.sl
+  return between ? { plan, reason: 'ok', dir } : { plan: null, reason: 'stale', dir }
+}
+
+/** The live price counts as live only while it is less than a minute old. */
+export function isSpotFresh(atMs: number, nowMs: number, maxAgeMs = 60_000): boolean {
+  return nowMs - atMs <= maxAgeMs
 }
 
 /** Gold (CME/OTC) weekend break: Friday 22:00 UTC to Sunday 22:00 UTC. */
