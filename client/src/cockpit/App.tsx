@@ -8,7 +8,7 @@ import { isRyseEmbed } from './lib/embed'
 import { useCockpit } from './lib/useCockpit'
 import { HUBS, TOUR, sessionLabel, type Model } from './lib/model'
 import { TimingBars } from './TimingBars'
-import { GoldTvChart, KillzoneReadout, SessionRibbon } from './GoldChart'
+import { TrendView } from './trend/TrendView'
 
 interface Earth { focus: (city: string) => void }
 
@@ -39,6 +39,8 @@ export default function App() {
       </div>
     )
   }
+  /* RYSE GLOBAL embed: the beginner gold trend chart. Standalone Killzone keeps the cockpit. */
+  if (isRyseEmbed()) return <TrendView signal={model.signal} online={online} lastOk={lastOk} />
   return <Cockpit model={model} online={online} lastOk={lastOk} />
 }
 
@@ -165,8 +167,6 @@ function Cockpit({ model, online, lastOk }: { model: Model; online: boolean; las
   }
 
   const live = online && fresh
-  const tvTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-  const selected = curLevel >= 0 ? levels[curLevel] : null
   const pickedDriver = pick ? drivers.find(d => d.hub === pick.city) : undefined
 
   return (
@@ -228,20 +228,7 @@ function Cockpit({ model, online, lastOk }: { model: Model; online: boolean; las
             })}
           </div>
 
-          {ryse ? (
-            <div className="goldchart">
-              <SessionRibbon now={clock.now} />
-              <GoldTvChart theme={tvTheme} />
-              <div className="hud"><i /><i /><i /><i /></div>
-              <div className="readout" id="readout">
-                <KillzoneReadout now={clock.now} selected={selected} />
-                <span className="k">
-                  {'TP $' + signal.keyLevels.tp.toFixed(0) + ' · SL $' + signal.keyLevels.sl.toFixed(0)}
-                </span>
-              </div>
-              <div className="ghint">Scroll to zoom · tap a key level to pin it</div>
-            </div>
-          ) : (
+          {(
             <div className="globe">
               <div id="earth" ref={earthHost} />
               <div className="hud"><i /><i /><i /><i /></div>

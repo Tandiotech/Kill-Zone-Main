@@ -116,28 +116,8 @@ body{font:16px/1.4 var(--sans);color:var(--fg);-webkit-font-smoothing:antialiase
 /* ── earth hero (standalone Killzone) ── */
 .globe{position:relative;min-height:0;border-radius:8px;overflow:hidden}
 #earth{position:absolute;inset:0}
-/* ── gold chart hero (RYSE embed only) ── */
-.goldchart{position:relative;min-height:0;border-radius:8px;overflow:hidden;
-  background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line)}
-.tv-host{position:absolute;inset:52px 0 0 0;z-index:1}
-.tv-host .tradingview-widget-container,.tv-host .tradingview-widget-container__widget,
-.tv-host iframe{height:100% !important;width:100% !important}
-.kz-ribbon{position:absolute;left:0;right:0;top:0;z-index:4;padding:8px 14px 6px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,transparent),color-mix(in srgb,var(--panel) 55%,transparent));
-  pointer-events:none}
-.kz-track{position:relative;height:8px;border-radius:99px;background:var(--raised);border:1px solid var(--line);overflow:hidden}
-.kz-win{position:absolute;top:0;bottom:0;border-radius:99px;opacity:.72}
-.kz-win.asia{background:color-mix(in srgb,var(--s3) 70%,transparent)}
-.kz-win.london{background:color-mix(in srgb,var(--s1) 85%,transparent)}
-.kz-win.ny{background:color-mix(in srgb,var(--s4) 75%,transparent)}
-.kz-win.live{opacity:1;box-shadow:0 0 12px color-mix(in srgb,var(--s1) 55%,transparent)}
-.kz-now{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px;
-  transform:translateX(-50%);box-shadow:0 0 8px var(--ink)}
-.kz-labels{display:flex;justify-content:space-between;margin-top:5px;font-size:10.5px;letter-spacing:.08em;color:var(--dim)}
-.kz-labels .on{color:var(--c1);font-weight:700}
 /* HUD corner brackets: one right angle per corner, fixed size, no drift with scaling */
 .hud{position:absolute;inset:0;pointer-events:none}
-.goldchart .hud{z-index:2}
 .hud i{position:absolute;width:26px;height:26px;border:1px solid color-mix(in srgb,var(--c1) 55%,transparent)}
 .hud i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
 .hud i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
@@ -150,12 +130,9 @@ body{font:16px/1.4 var(--sans);color:var(--fg);-webkit-font-smoothing:antialiase
 .readout{position:absolute;left:14px;bottom:12px;display:flex;gap:10px;align-items:center;
   font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--panel) 72%,transparent);
   border:1px solid var(--line);border-radius:5px;padding:7px 12px;backdrop-filter:blur(8px)}
-.goldchart .readout{flex-wrap:wrap;z-index:4;max-width:calc(100% - 28px);
-  background:color-mix(in srgb,var(--panel) 82%,transparent)}
 .readout b{color:var(--ink);font-weight:600;font-size:15px}
 .readout .k{color:var(--c1);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .ghint{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--dim);letter-spacing:.08em}
-.goldchart .ghint{z-index:4;pointer-events:none}
 
 /* ── ranking ── */
 .rank{padding:4px 16px 12px;display:flex;flex-direction:column;justify-content:space-evenly;flex:1;overflow:hidden}
@@ -254,7 +231,6 @@ body{font:16px/1.4 var(--sans);color:var(--fg);-webkit-font-smoothing:antialiase
 
 /* Touch: let the page scroll vertically over the globe while a horizontal drag still spins it. */
 #earth canvas{touch-action:pan-y}
-.tv-host iframe{touch-action:pan-y}
 
 /* ══ COMPACT LAYOUT ═══════════════════════════════════════════════════════
    Phones, small tablets and portrait windows (toggled by fit() in App.tsx).
@@ -290,7 +266,6 @@ html.compact,html.compact body{height:auto;min-height:100%;overflow-x:hidden;ove
 .compact .col,.compact .mid{display:contents}
 .compact .kpibar{order:1;grid-template-columns:repeat(2,1fr);gap:8px}
 .compact .globe{order:2;height:min(96vw,440px,80vh);min-height:280px}
-.compact .goldchart{order:2;height:min(96vw,520px,80vh);min-height:320px}
 .compact .c-timing{order:3}
 .compact .c-trend{order:4}
 .compact .c-levels{order:5}
@@ -317,11 +292,9 @@ html.compact,html.compact body{height:auto;min-height:100%;overflow-x:hidden;ove
 
 /* globe overlays shrink and wrap; gold chart keeps room for the session ribbon */
 .compact .gtitle{left:12px;top:10px}
-.compact .goldchart .gtitle{top:50px}
 .compact .gtitle b{font-size:12px;letter-spacing:.18em}
 .compact .gtitle small{font-size:9px;letter-spacing:.14em}
 .compact .ghint{display:none}
-.compact .tv-host{inset:48px 0 0 0}
 .compact .readout{left:8px;right:8px;bottom:8px;flex-wrap:wrap;gap:4px 8px;font-size:12px;padding:6px 10px}
 .compact .readout b{font-size:14px}
 
@@ -354,9 +327,8 @@ html.compact,html.compact body{height:auto;min-height:100%;overflow-x:hidden;ove
 }
 @media (min-width:760px){
   .compact .body{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .compact .kpibar,.compact .goldchart,.compact .globe,.compact .c-trend{grid-column:1/-1}
+  .compact .kpibar,.compact .globe,.compact .c-trend{grid-column:1/-1}
   .compact .globe{height:min(70vw,520px,80vh)}
-  .compact .goldchart{height:min(70vw,560px,80vh)}
   .compact .c-trend{order:3}
   .compact .c-timing{order:4}
   .compact .c-levels{order:5}
