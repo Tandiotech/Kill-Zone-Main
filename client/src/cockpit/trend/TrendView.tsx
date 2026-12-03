@@ -11,6 +11,7 @@ import {
 import { COLORS, fmt, pct } from './theme'
 import { TrendChart, type LayerKey, type PillView } from './TrendChart'
 import { useTrendData } from './useTrendData'
+import { frameHeightMessage } from './flag'
 import './trend.css'
 
 const TRADE_URL = (import.meta.env.VITE_RYSE_TRADE_URL as string | undefined) || 'https://secure.vantagemarkets.com/login'
@@ -45,7 +46,16 @@ export function TrendView({ signal, online }: { signal: SignalPayload; online: b
     document.documentElement.classList.add('rtc-page')
     const el = root.current
     if (!el) return
-    const ro = new ResizeObserver(() => setPhone(el.clientWidth <= 640))
+    let lastH = 0
+    const ro = new ResizeObserver(() => {
+      setPhone(el.clientWidth <= 640)
+      // inside RYSE: report our height so the frame fits the whole page (no inner scrolling)
+      const h = Math.ceil(el.getBoundingClientRect().height)
+      if (window.parent !== window && Math.abs(h - lastH) > 2) {
+        lastH = h
+        window.parent.postMessage(frameHeightMessage(h), '*')
+      }
+    })
     ro.observe(el)
     return () => { ro.disconnect(); document.documentElement.classList.remove('rtc-page') }
   }, [])
