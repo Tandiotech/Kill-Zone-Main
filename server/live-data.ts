@@ -6,47 +6,12 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { fetchFredSeries, isFredStale } from "./fred";
 
-// ─── FRED API (public, no key needed for CSV format) ─────────────
-const FRED_BASE = "https://api.stlouisfed.org/fred/series/observations";
-const FRED_API_KEY = "DEMO_KEY"; // Public demo key — works for low-volume
+/** Upper bound on any single gold/GPR request, so a hung source cannot hang the app. */
+const FETCH_TIMEOUT_MS = 15_000;
 
-interface FredObs {
-  date: string;
-  value: number;
-}
-
-async function fetchFredSeries(
-  seriesId: string,
-  lookbackMonths: number = 24
-): Promise<FredObs[]> {
-  const startDate = new Date();
-  startDate.setMonth(startDate.getMonth() - lookbackMonths);
-  const startStr = startDate.toISOString().split("T")[0];
-
-  // Use FRED's public CSV endpoint (no key required)
-  const url = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}&cosd=${startStr}`;
-
-  const resp = await fetch(url, {
-    headers: { "User-Agent": "AstroFX-Gold-Intelligence/1.0" },
-  });
-
-  if (!resp.ok) {
-    console.warn(`FRED fetch failed for ${seriesId}: ${resp.status}`);
-    return [];
-  }
-
-  const text = await resp.text();
-  const lines = text.trim().split("\n").slice(1); // skip header
-
-  return lines
-    .map((line) => {
-      const [date, val] = line.split(",");
-      const value = parseFloat(val);
-      return { date: date.trim(), value };
-    })
-    .filter((obs) => !isNaN(obs.value));
-}
+const FRED_SERIES = ["DFII10", "VIXCLS", "T10YIE", "BAMLH0A0HYM2", "DTWEXBGS"];
 
 // ─── Yahoo Finance Gold Price ────────────────────────────────────
 interface GoldPrice {
@@ -74,6 +39,7 @@ async function fetchGoldPrice(): Promise<GoldFetchResult> {
   try {
     const resp = await fetch("https://api.gold-api.com/price/XAU", {
       headers: { "User-Agent": ua },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (resp.ok) {
       const json = (await resp.json()) as any;
@@ -98,7 +64,7 @@ async function fetchGoldPrice(): Promise<GoldFetchResult> {
 
   try {
     const dailyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?period1=${sixMonthsAgo}&period2=${now}&interval=1d`;
-    const resp = await fetch(dailyUrl, { headers: { "User-Agent": ua } });
+    const resp = await fetch(dailyUrl, { headers: { "User-Agent": ua }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (resp.ok) {
       const json = (await resp.json()) as any;
       const result = json.chart?.result?.[0];
@@ -119,7 +85,7 @@ async function fetchGoldPrice(): Promise<GoldFetchResult> {
   // 2b. Short-term hourly history for reactive momentum (6h/24h)
   try {
     const hourlyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?period1=${sevenDaysAgo}&period2=${now}&interval=1h`;
-    const resp = await fetch(hourlyUrl, { headers: { "User-Agent": ua } });
+    const resp = await fetch(hourlyUrl, { headers: { "User-Agent": ua }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (resp.ok) {
       const json = (await resp.json()) as any;
       const result = json.chart?.result?.[0];
@@ -141,7 +107,7 @@ async function fetchGoldPrice(): Promise<GoldFetchResult> {
   // 2c. Fast intraday history (15m) for trader mode
   try {
     const fastUrl = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?period1=${fiveDaysAgo}&period2=${now}&interval=15m`;
-    const resp = await fetch(fastUrl, { headers: { "User-Agent": ua } });
+    const resp = await fetch(fastUrl, { headers: { "User-Agent": ua }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (resp.ok) {
       const json = (await resp.json()) as any;
       const result = json.chart?.result?.[0];
@@ -211,6 +177,7 @@ async function fetchGPRIndex(): Promise<{ date: string; gpr: number }[]> {
 
     const resp = await fetch(url, {
       headers: { "User-Agent": "AstroFX-Gold-Intelligence/1.0" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!resp.ok) {
@@ -729,8 +696,18 @@ export function isFetchInProgress(): boolean {
 }
 
 // ─── Main Fetch & Compute ────────────────────────────────────────
-export async function fetchAndComputeLiveScore(): Promise<LiveScoreData> {
-  if (fetchInProgress && cachedLiveScore) return cachedLiveScore;
+let currentFetch: Promise<LiveScoreData> | null = null;
+
+/** Concurrent callers share one fetch. Rejects if there is no data at all, rather than returning zeros. */
+export function fetchAndComputeLiveScore(): Promise<LiveScoreData> {
+  if (currentFetch) return cachedLiveScore ? Promise.resolve(cachedLiveScore) : currentFetch;
+  currentFetch = computeLiveScore().finally(() => {
+    currentFetch = null;
+  });
+  return currentFetch;
+}
+
+async function computeLiveScore(): Promise<LiveScoreData> {
   fetchInProgress = true;
 
   const sources = { fred: false, yahoo: false, gpr: false };
@@ -756,6 +733,7 @@ export async function fetchAndComputeLiveScore(): Promise<LiveScoreData> {
     const goldFutures = goldResult.futuresPrice;
     const goldSpotSource = goldResult.spotSource;
     const goldFast = goldResult.fifteenMinPrices;
+    if (goldData.length === 0) throw new Error("No gold price history available");
 
     // Mark which sources succeeded
     if (realYieldData.length > 0) sources.fred = true;
@@ -1060,7 +1038,7 @@ export async function fetchAndComputeLiveScore(): Promise<LiveScoreData> {
       },
       lastFetched: now.toISOString(),
       nextRefresh: nextRefresh.toISOString(),
-      dataStatus: sources.fred && sources.yahoo ? "live" : "stale",
+      dataStatus: sources.fred && sources.yahoo && !isFredStale(FRED_SERIES) ? "live" : "stale",
       sources,
     };
 
@@ -1081,24 +1059,7 @@ export async function fetchAndComputeLiveScore(): Promise<LiveScoreData> {
       return cachedLiveScore;
     }
 
-    // Return fallback
-    const now = new Date();
-    return {
-      realYield: 0, vix: 0, breakeven: 0, hySpread: 0, usdBroad: 0, gpr: 0, goldClose: 0,
-      basisData: { spot: 0, futures: 0, basis: 0, basisPct: 0, contangoWarning: false, spotSource: "N/A", futuresSource: "N/A" },
-      ryScore: 50, usdScore: 50, gprScore: 50, cbScore: 50,
-      riskoffScore: 50, inflationScore: 50, momentumScore: 50,
-      goldSafeHavenScore: 50,
-      intradayDominance: {
-        fast: { components: [], window: "15m/1h", lastSampleAt: now.toISOString() },
-        h2: { components: [], window: "2h", lastSampleAt: now.toISOString() },
-        h4: { components: [], window: "4h", lastSampleAt: now.toISOString() },
-      },
-      lastFetched: now.toISOString(),
-      nextRefresh: new Date(now.getTime() + REFRESH_INTERVAL_MS).toISOString(),
-      dataStatus: "error",
-      sources,
-    };
+    throw err;
   } finally {
     fetchInProgress = false;
   }
