@@ -972,8 +972,9 @@ async function computeLiveScore(): Promise<LiveScoreData> {
       0.28,
     );
 
-    // Composite Score (tuned: slightly higher weight on momentum responsiveness)
-    const goldSafeHavenScore =
+    // Macro composite (slow-moving: real yield, USD, GPR, central-bank demand,
+    // risk-off, inflation only refresh once a day or slower).
+    const macroCompositeScore =
       0.25 * ryScore +
       0.2 * usdScore +
       0.13 * gprScore +
@@ -981,6 +982,19 @@ async function computeLiveScore(): Promise<LiveScoreData> {
       0.15 * riskoffScore +
       0.1 * inflationScore +
       0.12 * momentumScore;
+
+    // Fast dominance score (15m/1h price action, already smoothed above) —
+    // moves within the day instead of waiting on tomorrow's macro data.
+    const fastIntradayScore = intradayFastComponents.reduce(
+      (sum, c) => sum + c.contribution,
+      0,
+    );
+
+    // Headline score: blend macro context with live price so it stays
+    // responsive on days the price is moving but the macro inputs haven't
+    // refreshed yet. Macro/intraday breakdowns below still show each half on
+    // its own.
+    const goldSafeHavenScore = 0.5 * macroCompositeScore + 0.5 * fastIntradayScore;
 
     const now = new Date();
     const nextRefresh = new Date(now.getTime() + REFRESH_INTERVAL_MS);
